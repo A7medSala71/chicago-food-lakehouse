@@ -1,0 +1,67 @@
+{
+  "csv_rows": 319710,
+  "min_date": "2010-01-04",
+  "max_date": "2026-12-09",
+  "csv_bytes": 350418525,
+  "malformed_rows": 0,
+  "codecs": [
+    {
+      "codec": "snappy",
+      "bytes": 110053089,
+      "files": 17,
+      "write_s": 7.51,
+      "query_s": 0.896,
+      "ratio_vs_csv": 3.18
+    },
+    {
+      "codec": "gzip",
+      "bytes": 64460685,
+      "files": 17,
+      "write_s": 8.97,
+      "query_s": 0.941,
+      "ratio_vs_csv": 5.44
+    },
+    {
+      "codec": "zstd",
+      "bytes": 59689002,
+      "files": 17,
+      "write_s": 4.41,
+      "query_s": 0.762,
+      "ratio_vs_csv": 5.87
+    },
+    {
+      "codec": "uncompressed",
+      "bytes": 294518807,
+      "files": 17,
+      "write_s": 4.21,
+      "query_s": 0.748,
+      "ratio_vs_csv": 1.19
+    }
+  ],
+  "queries": [
+    {
+      "query": "Q1 results distribution (full scan, 1 column)",
+      "csv_s": 0.933,
+      "parquet_s": 0.232,
+      "speedup": 4.0,
+      "identical": true
+    },
+    {
+      "query": "Q2 fail rate by facility type in 2023 (filter on year)",
+      "csv_s": 1.04,
+      "parquet_s": 0.175,
+      "speedup": 5.9,
+      "identical": true
+    },
+    {
+      "query": "Q3 monthly high-risk failures 2024-2025 by zip (filter + 2-level group)",
+      "csv_s": 1.065,
+      "parquet_s": 0.193,
+      "speedup": 5.5,
+      "identical": true
+    }
+  ],
+  "plan_q2_csv": "== Physical Plan ==\nAdaptiveSparkPlan (9)\n+- TakeOrderedAndProject (8)\n   +- Filter (7)\n      +- HashAggregate (6)\n         +- Exchange (5)\n            +- HashAggregate (4)\n               +- Project (3)\n                  +- Filter (2)\n                     +- Scan csv  (1)\n\n\n(1) Scan csv \nOutput [3]: [facility_type#4, inspection_date#10, results#12]\nBatched: false\nLocation: InMemoryFileIndex [file:/opt/lakehouse/data/raw/Food_Inspections.csv]\nPushedFilters: [IsNotNull(inspection_date)]\nReadSchema: struct<facility_type:string,inspection_date:date,results:string>\n\n(2) Filter\nInput [3]: [facility_type#4, inspection_date#10, results#12]\nCondition : (isnotnull(inspection_date#10) AND (year(inspection_date#10) = 2023))\n\n(3) Project\nOutput [2]: [facility_type#4, results#12]\nInput [3]: [facility_type#4, inspection_date#10, results#12]\n\n(4) HashAggregate\nInput [2]: [facility_type#4, results#12]\nKeys [1]: [facility_type#4]\nFunctions [2]: [partial_count(1), partial_avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [3]: [count#1251L, sum#1252, count#1253L]\nResults [4]: [facility_type#4, count#1254L, sum#1255, count#1256L]\n\n(5) Exchange\nInput [4]: [facility_type#4, count#1254L, sum#1255, count#1256L]\nArguments: hashpartitioning(facility_type#4, 16), ENSURE_REQUIREMENTS, [plan_id=2550]\n\n(6) HashAggregate\nInput [4]: [facility_type#4, count#1254L, sum#1255, count#1256L]\nKeys [1]: [facility_type#4]\nFunctions [2]: [count(1), avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [2]: [count(1)#1245L, avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)#1247]\nResults [3]: [facility_type#4, count(1)#1245L AS inspections#1243L, round((avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)#1247 * 100.0), 2) AS fail_pct#1244]\n\n(7) Filter\nInput [3]: [facility_type#4, inspections#1243L, fail_pct#1244]\nCondition : (inspections#1243L >= 50)\n\n(8) TakeOrderedAndProject\nInput [3]: [facility_type#4, inspections#1243L, fail_pct#1244]\nArguments: 10, [fail_pct#1244 DESC NULLS LAST, facility_type#4 ASC NULLS FIRST], [facility_type#4, inspections#1243L, fail_pct#1244]\n\n(9) AdaptiveSparkPlan\nOutput [3]: [facility_type#4, inspections#1243L, fail_pct#1244]\nArguments: isFinalPlan=false\n\n",
+  "plan_q2_parquet": "== Physical Plan ==\nAdaptiveSparkPlan (8)\n+- TakeOrderedAndProject (7)\n   +- Filter (6)\n      +- HashAggregate (5)\n         +- Exchange (4)\n            +- HashAggregate (3)\n               +- Project (2)\n                  +- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [3]: [facility_type#921, results#929, inspection_year#934]\nBatched: true\nLocation: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/snappy]\nPartitionFilters: [isnotnull(inspection_year#934), (inspection_year#934 = 2023)]\nReadSchema: struct<facility_type:string,results:string>\n\n(2) Project\nOutput [2]: [facility_type#921, results#929]\nInput [3]: [facility_type#921, results#929, inspection_year#934]\n\n(3) HashAggregate\nInput [2]: [facility_type#921, results#929]\nKeys [1]: [facility_type#921]\nFunctions [2]: [partial_count(1), partial_avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [3]: [count#1265L, sum#1266, count#1267L]\nResults [4]: [facility_type#921, count#1268L, sum#1269, count#1270L]\n\n(4) Exchange\nInput [4]: [facility_type#921, count#1268L, sum#1269, count#1270L]\nArguments: hashpartitioning(facility_type#921, 16), ENSURE_REQUIREMENTS, [plan_id=2574]\n\n(5) HashAggregate\nInput [4]: [facility_type#921, count#1268L, sum#1269, count#1270L]\nKeys [1]: [facility_type#921]\nFunctions [2]: [count(1), avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [2]: [count(1)#1259L, avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)#1260]\nResults [3]: [facility_type#921, count(1)#1259L AS inspections#1257L, round((avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)#1260 * 100.0), 2) AS fail_pct#1258]\n\n(6) Filter\nInput [3]: [facility_type#921, inspections#1257L, fail_pct#1258]\nCondition : (inspections#1257L >= 50)\n\n(7) TakeOrderedAndProject\nInput [3]: [facility_type#921, inspections#1257L, fail_pct#1258]\nArguments: 10, [fail_pct#1258 DESC NULLS LAST, facility_type#921 ASC NULLS FIRST], [facility_type#921, inspections#1257L, fail_pct#1258]\n\n(8) AdaptiveSparkPlan\nOutput [3]: [facility_type#921, inspections#1257L, fail_pct#1258]\nArguments: isFinalPlan=false\n\n",
+  "generated_at": "2026-12-11T22:59:15.132820Z"
+}

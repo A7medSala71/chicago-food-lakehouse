@@ -1,0 +1,71 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011641
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_2b_silver_standardisation_violations -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'Standardisation examples' -Lines 42
+Process ID: 27656
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_2b_silver_standardisation_violations   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:16:41
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'Standardisation examples' -Lines 42
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+--- Standardisation examples (raw -> silver) ---
+risk values:
++---------------+----------+------+
+|           risk|risk_level| count|
++---------------+----------+------+
+|            All|      NULL|    85|
+|  Risk 1 (High)|         1|237271|
+|Risk 2 (Medium)|         2| 56417|
+|   Risk 3 (Low)|         3| 24633|
+|        Unknown|      NULL|    87|
++---------------+----------+------+
+
+results values:
++--------------------+-------------+------+
+|             results|outcome_group| count|
++--------------------+-------------+------+
+|                Pass|         Pass|164890|
+|                Fail|         Fail| 61315|
+|  Pass w/ Conditions|         Pass| 47175|
+|     Out of Business|        Other| 26030|
+|            No Entry|        Other| 14332|
+|           Not Ready|        Other|  4655|
+|Business Not Located|        Other|    96|
++--------------------+-------------+------+
+
+city: raw distinct vs silver distinct = 92 -> 84
+facility_type: raw distinct vs silver distinct = 529 -> 474
+
+--- Violations parsed into silver_violations (one row per violation) ---
+silver_violations rows: 982,690
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+|inspection_id|violation_no|violation_desc                                         |comment                                      |
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+|1956094      |31          |CLEAN MULTI-USE UTENSILS AND SINGLE SERVICE ARTICLES PR|OBSERVED SHEET PAN NOT INVERTED FOR STORAGE.I|
+|1956094      |34          |FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COV|OBSERVED FLOORS WITH PAPER AND REFUSE ON FLOO|
+|1956108      |29          |PREVIOUS MINOR VIOLATION(S) CORRECTED 7-42-090         |PREVIOUS MINOR VIOLATION NOT CORRECTED VIOLAT|
+|1956108      |38          |VENTILATION: ROOMS AND EQUIPMENT VENTED AS REQUIRED: PL|NOTED NO EXPOSED HANDSINK NEXT TO OR AROUND T|
+|1956113      |33          |FOOD AND NON-FOOD CONTACT EQUIPMENT UTENSILS CLEAN, FRE|OBSERVED INTERIOR OF WALK-IN COOLER SPLASHED.|
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+only showing top 5 rows
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:16:42
+**********************
+Windows PowerShell transcript end
+End time: 20261212011642
+**********************

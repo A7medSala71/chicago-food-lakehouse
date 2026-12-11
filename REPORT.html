@@ -1,0 +1,1144 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>Chicago Food Inspections - Spark Lakehouse Report</title><style>
+@page { size: A4; margin: 14mm 12mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2733; }
+h1 { font-size: 20pt; color: #1f3a5f; border-bottom: 3px solid #1f3a5f; padding-bottom: 4px; }
+h2 { font-size: 15pt; color: #1f3a5f; border-bottom: 1px solid #9fb3c8; margin-top: 26px; page-break-before: always; }
+h1 + p + hr + h2, hr + h2:first-of-type { page-break-before: avoid; }
+h3 { font-size: 12pt; color: #2b4f7a; margin-top: 18px; }
+table { border-collapse: collapse; margin: 8px 0 12px; font-size: 9.5pt; }
+th, td { border: 1px solid #b8c4d0; padding: 3px 7px; vertical-align: top; }
+th { background: #e8eef5; }
+pre { background: #f5f7fa; border: 1px solid #d5dde6; border-radius: 4px; padding: 7px 9px;
+      font-size: 6.6pt; line-height: 1.25; white-space: pre-wrap; word-break: break-all; page-break-inside: avoid; }
+code { font-family: Consolas, 'Courier New', monospace; font-size: 8.8pt; background: #f1f4f8; padding: 0 2px; }
+pre code { background: none; padding: 0; font-size: 6.6pt; }
+img { max-width: 100%; border: 1px solid #c9d3dd; margin: 6px 0 10px; page-break-inside: avoid; display: block; }
+hr { border: none; border-top: 1px solid #c9d3dd; }
+</style></head>
+<body><h1>Chicago Food Inspections: Spark Lakehouse Pipeline — Report</h1>
+<p><strong>Course:</strong> Big Data Engineering with Apache Spark  <strong>Run date:</strong> 2026-12-12  <strong>Machine:</strong> <code>DESKTOP-7M98NIJ</code> (Windows 10, Docker Desktop)</p>
+<p>Every result in this report comes from the runs logged in <code>logs\part2.log</code> … <code>logs\part5.log</code>
+(metrics in <code>results\part*_metrics.json</code>). Every screenshot was taken from a PowerShell window
+on this PC. Its cyan header shows the PC name, the user, the time and the exact command that was run.</p>
+<hr />
+<h2>0. Environment and method</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spark</td>
+<td>3.5.7 (Scala 2.12, PySpark, Python 3.10) in Docker container <code>spark-master</code> (image <code>course-spark:3.5.7-hadoop3.2.1</code>)</td>
+</tr>
+<tr>
+<td>Delta Lake</td>
+<td>3.2.1 (<code>--packages io.delta:delta-spark_2.12:3.2.1</code>)</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td><code>spark-submit --master local[4] --driver-memory 2g</code>, <code>spark.sql.shuffle.partitions=16</code>, AQE on (default)</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>container filesystem <code>/opt/lakehouse/data</code> (<code>fs.defaultFS=file:///</code>)</td>
+</tr>
+<tr>
+<td>Runner</td>
+<td><code>run_part.ps1 N</code> copies <code>src\</code> into the container, runs the part, writes <code>logs\partN.log</code> and copies metrics and charts to <code>results\</code></td>
+</tr>
+<tr>
+<td>Timing</td>
+<td>every query runs 3 times; the <strong>best</strong> time is reported (<code>timed()</code> in <code>common.py</code>); all runs are printed in the logs</td>
+</tr>
+</tbody>
+</table>
+<p>Spark ran in local mode inside the cluster container rather than on the standalone
+worker, because the HDFS namenode of the course cluster could not start (corrupted
+fsimage). Without a shared filesystem, the worker cannot see files written on the
+master. The session setup shared by all parts:</p>
+<pre><code class="language-python"># src/common.py
+def get_spark(app_name):
+    spark = (SparkSession.builder.appName(app_name)
+             .config(&quot;spark.sql.extensions&quot;, &quot;io.delta.sql.DeltaSparkSessionExtension&quot;)
+             .config(&quot;spark.sql.catalog.spark_catalog&quot;, &quot;org.apache.spark.sql.delta.catalog.DeltaCatalog&quot;)
+             .config(&quot;spark.hadoop.fs.defaultFS&quot;, &quot;file:///&quot;)
+             .config(&quot;spark.sql.shuffle.partitions&quot;, &quot;16&quot;)
+             .config(&quot;spark.sql.session.timeZone&quot;, &quot;UTC&quot;)
+             .getOrCreate())
+</code></pre>
+<p>Run commands (from the project folder, PowerShell):</p>
+<pre><code class="language-powershell">.\run_part.ps1 setup      # copy the CSV into the container, install matplotlib
+.\run_part.ps1 2          # ... 3, 4, 5   (or .\run_all.ps1)
+</code></pre>
+<hr />
+<h2>1. Dataset</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dataset</td>
+<td>City of Chicago — Food Inspections (<code>4ijn-s7e5</code>)</td>
+</tr>
+<tr>
+<td>Download date</td>
+<td><strong>2026-12-12</strong> (portal "last modified" 2026-12-11 10:10 GMT)</td>
+</tr>
+<tr>
+<td>URL used</td>
+<td><code>https://data.cityofchicago.org/api/views/4ijn-s7e5/rows.csv?accessType=DOWNLOAD</code></td>
+</tr>
+<tr>
+<td>File</td>
+<td><code>Food_Inspections.csv</code>, 350,418,525 bytes (334.19 MB), 17 columns</td>
+</tr>
+<tr>
+<td>Selected range</td>
+<td><strong>full dataset — 319,710 inspections, 2010-01-04 → 2026-12-09</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The handout's <code>api/v3/views/4ijn-s7e5/export.csv</code> link was tried first. The server
+stopped after 154,101 rows and appended <code>{"error": true, "message": "Internal error"}</code>
+to the file, so that file only reached back to February 2018. The classic export link
+above returned the complete file, and it is the one used in every part.</p>
+<p>Rows per year, from the run (<code>logs\part2.log</code>):</p>
+<pre><code>2010 18068 | 2011 18747 | 2012 18866 | 2013 20947 | 2014 21540 | 2015 20911
+2016 22818 | 2017 21587 | 2018 17191 | 2019 19052 | 2020 15123 | 2021 15868
+2022 16936 | 2023 18261 | 2024 19228 | 2025 19205 | 2026 15362 (to 9 Dec)
+</code></pre>
+<hr />
+<h2>2. CSV to Parquet and query comparison (<code>src\part2_csv_parquet.py</code>)</h2>
+<h3>2.1 Loading the CSV with an explicit schema</h3>
+<p>The schema is declared up front, so Spark doesn't need an extra <code>inferSchema</code> pass
+over 334 MB. Dates are parsed while reading (<code>MM/dd/yyyy</code>), and IDs and coordinates
+get numeric types:</p>
+<pre><code class="language-python">RAW_SCHEMA = StructType([
+    StructField(&quot;inspection_id&quot;, IntegerType()),   StructField(&quot;dba_name&quot;, StringType()),
+    StructField(&quot;aka_name&quot;, StringType()),          StructField(&quot;license_no&quot;, StringType()),
+    StructField(&quot;facility_type&quot;, StringType()),     StructField(&quot;risk&quot;, StringType()),
+    StructField(&quot;address&quot;, StringType()),           StructField(&quot;city&quot;, StringType()),
+    StructField(&quot;state&quot;, StringType()),             StructField(&quot;zip&quot;, StringType()),
+    StructField(&quot;inspection_date&quot;, DateType()),     StructField(&quot;inspection_type&quot;, StringType()),
+    StructField(&quot;results&quot;, StringType()),           StructField(&quot;violations&quot;, StringType()),
+    StructField(&quot;latitude&quot;, DoubleType()),          StructField(&quot;longitude&quot;, DoubleType()),
+    StructField(&quot;location&quot;, StringType())])
+
+csv_df = (spark.read.option(&quot;header&quot;, True).option(&quot;dateFormat&quot;, &quot;MM/dd/yyyy&quot;)
+          .option(&quot;mode&quot;, &quot;PERMISSIVE&quot;).schema(RAW_SCHEMA).csv(RAW_CSV))
+</code></pre>
+<p>Output (<code>printSchema()</code> and checks):</p>
+<pre><code>root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ ...
+ |-- inspection_date: date (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+
+rows read from CSV : 319,710
+inspection_date    : 2010-01-04 -&gt; 2026-12-09
+CSV file size      : 334.19 MB
+rows with NULL inspection_id (malformed lines in the export): 0
+</code></pre>
+<p>All 319,710 rows parsed with typed columns, and 0 rows failed to parse an ID (in
+<code>PERMISSIVE</code> mode a malformed line would show up as NULLs).</p>
+<p><img alt="Part 2.1 schema and load" src="screenshots/part2_1_schema_load.png" /></p>
+<h3>2.2 Conversion to Parquet with year partitioning</h3>
+<pre><code class="language-python">to_write = (csv_df.filter(F.col(&quot;inspection_id&quot;).isNotNull())
+            .withColumn(&quot;inspection_year&quot;, F.year(&quot;inspection_date&quot;)))
+(to_write.repartition(&quot;inspection_year&quot;)          # one file per year directory
+ .write.mode(&quot;overwrite&quot;).option(&quot;compression&quot;, codec)
+ .partitionBy(&quot;inspection_year&quot;).parquet(f&quot;{PARQUET}/{codec}&quot;))
+</code></pre>
+<p><strong>Why <code>inspection_year</code>:</strong></p>
+<ul>
+<li>It's the filter used in almost every analytical question (trends, yearly KPIs, incremental batches).</li>
+<li>It has low cardinality (17 values), so there's no "small files" problem.</li>
+<li>Partitions are evenly sized, 4.7–8.0 MB each.</li>
+</ul>
+<p><code>repartition("inspection_year")</code> before writing gives exactly one file per partition (17 files).</p>
+<pre><code>--- Partition directories (snappy copy) ---
+  inspection_year=2010  6.27 MB    inspection_year=2016  7.31 MB    inspection_year=2022  5.26 MB
+  inspection_year=2011  6.89 MB    inspection_year=2017  6.78 MB    inspection_year=2023  6.15 MB
+  inspection_year=2012  5.93 MB    inspection_year=2018  6.52 MB    inspection_year=2024  6.28 MB
+  inspection_year=2013  5.79 MB    inspection_year=2019  7.95 MB    inspection_year=2025  5.95 MB
+  inspection_year=2014  6.63 MB    inspection_year=2020  5.04 MB    inspection_year=2026  4.68 MB
+  inspection_year=2015  6.51 MB    inspection_year=2021  5.02 MB
+</code></pre>
+<h3>2.5 Parquet compression options</h3>
+<p>The same DataFrame was written with four codecs. Each copy was then read with the same
+aggregation (<code>groupBy("results").agg(count, avg(length(violations)))</code>, best of 3):</p>
+<pre><code>snappy        size=   104.95 MB  files= 17  write=  7.51s  scan-query= 0.896s  CSV/Parquet= 3.18x
+gzip          size=    61.47 MB  files= 17  write=  8.97s  scan-query= 0.941s  CSV/Parquet= 5.44x
+zstd          size=    56.92 MB  files= 17  write=  4.41s  scan-query= 0.762s  CSV/Parquet= 5.87x
+uncompressed  size=   280.88 MB  files= 17  write=  4.21s  scan-query= 0.748s  CSV/Parquet= 1.19x
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>codec</th>
+<th>size (MB)</th>
+<th>% of CSV</th>
+<th>write (s)</th>
+<th>scan query (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>snappy (Spark default)</td>
+<td>104.95</td>
+<td>31.4 %</td>
+<td>7.51</td>
+<td>0.896</td>
+</tr>
+<tr>
+<td>gzip</td>
+<td>61.47</td>
+<td>18.4 %</td>
+<td>8.97</td>
+<td>0.941</td>
+</tr>
+<tr>
+<td><strong>zstd</strong></td>
+<td><strong>56.92</strong></td>
+<td><strong>17.0 %</strong></td>
+<td>4.41</td>
+<td>0.762</td>
+</tr>
+<tr>
+<td>uncompressed</td>
+<td>280.88</td>
+<td>84.0 %</td>
+<td>4.21</td>
+<td>0.748</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interpretation:</strong></p>
+<ul>
+<li><strong>Columnar layout alone saves space.</strong> Even <em>uncompressed</em> Parquet is 16% smaller
+  than the CSV: values are stored in binary and there are no quotes or delimiters.</li>
+<li><strong>Compression matters most for the text.</strong> The data is dominated by the long
+  <code>violations</code> text column. That is why gzip and zstd, which are dictionary/entropy
+  coders, shrink it to about 1/6 of the CSV, while snappy, which is tuned for speed,
+  only reaches about 1/3.</li>
+<li><strong>zstd is the best trade-off here.</strong> It produced the smallest files and still wrote
+  and read faster than snappy and gzip.</li>
+<li><strong>gzip pays for its ratio with the slowest write.</strong></li>
+<li><strong>Read times are close for all codecs.</strong> The files are small and stay in the OS page
+  cache, so decompression cost barely shows. On larger data and slower disks, the
+  smaller files would win on I/O.</li>
+</ul>
+<p><img alt="Part 2.2 Parquet and codecs" src="screenshots/part2_2_parquet_codecs.png" /></p>
+<h3>2.3 Three equivalent queries on CSV and Parquet</h3>
+<p>The CSV is registered as <code>insp_csv</code> and the snappy Parquet as <code>insp_parquet</code>. Each
+query has a CSV and a Parquet version that are logically identical. The only
+difference is that the Parquet version filters on the partition column
+<code>inspection_year</code> instead of <code>year(inspection_date)</code>:</p>
+<pre><code class="language-sql">-- Q1 results distribution (full scan, one column)
+SELECT results, COUNT(*) AS n FROM insp_parquet GROUP BY results ORDER BY n DESC
+
+-- Q2 fail rate by facility type in 2023        (CSV: WHERE year(inspection_date) = 2023)
+SELECT facility_type, COUNT(*) AS inspections,
+       ROUND(AVG(CASE WHEN results='Fail' THEN 1 ELSE 0 END)*100,2) AS fail_pct
+FROM insp_parquet WHERE inspection_year = 2023
+GROUP BY facility_type HAVING COUNT(*) &gt;= 50 ORDER BY fail_pct DESC, facility_type LIMIT 10
+
+-- Q3 monthly high-risk failures 2024-2025 by ZIP   (CSV: WHERE year(inspection_date) IN (2024,2025))
+SELECT date_format(inspection_date,'yyyy-MM') AS ym, zip, COUNT(*) AS fails
+FROM insp_parquet WHERE inspection_year IN (2024, 2025)
+  AND risk = 'Risk 1 (High)' AND results = 'Fail'
+GROUP BY ym, zip ORDER BY fails DESC, ym, zip LIMIT 10
+</code></pre>
+<p>Query outputs (identical for CSV and Parquet; the script compares the collected rows):</p>
+<pre><code>Q1                                   Q2 (2023, &gt;= 50 inspections)                  Q3
++--------------------+------+        +-------------------------------+----+-----+   +-------+-----+-----+
+|results             |n     |        |facility_type                  |insp|fail%|   |ym     |zip  |fails|
++--------------------+------+        +-------------------------------+----+-----+   +-------+-----+-----+
+|Pass                |165539|        |Liquor                         |  58|36.21|   |2024-05|60616|29   |
+|Fail                |61540 |        |Daycare (2 - 6 Years)          | 149|29.53|   |2024-03|60617|24   |
+|Pass w/ Conditions  |47287 |        |School                         |1209|27.63|   |2025-10|60622|24   |
+|Out of Business     |26109 |        |Long Term Care                 | 186|26.88|   |2024-01|60617|23   |
+|No Entry            |14456 |        |Daycare Above and Under 2 Years| 313|24.28|   |2024-03|60616|22   |
+|Not Ready           |4683  |        |Grocery Store                  |1771|23.09|   |2024-10|60654|21   |
+|Business Not Located|96    |        |Bakery                         | 239|23.01|   |2025-05|60634|21   |
++--------------------+------+        |Hospital                       |  82|21.95|   |2024-04|60616|20   |
+                                     |Restaurant                     |12668|20.2|   |2024-04|60617|20   |
+                                     |Golden Diner                   |  61|18.03|   |2025-07|60622|20   |
+</code></pre>
+<p><img alt="Part 2.3 queries" src="screenshots/part2_3_queries.png" /></p>
+<h3>2.4 Storage and execution-time comparison</h3>
+<table>
+<thead>
+<tr>
+<th>query</th>
+<th>CSV (s)</th>
+<th>Parquet (s)</th>
+<th>speed-up</th>
+<th>identical result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1 results distribution</td>
+<td>0.933 (runs 1.458 / 0.984 / 0.933)</td>
+<td>0.232 (0.351 / 0.268 / 0.232)</td>
+<td><strong>4.0x</strong></td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Q2 fail rate by facility 2023</td>
+<td>1.040 (1.557 / 1.041 / 1.040)</td>
+<td>0.175 (0.299 / 0.192 / 0.175)</td>
+<td><strong>5.9x</strong></td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Q3 high-risk fails by month/ZIP</td>
+<td>1.065 (1.458 / 1.065 / 1.108)</td>
+<td>0.193 (0.357 / 0.199 / 0.193)</td>
+<td><strong>5.5x</strong></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>storage</th>
+<th>size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSV</td>
+<td>334.19 MB</td>
+</tr>
+<tr>
+<td>Parquet (snappy, partitioned)</td>
+<td>104.95 MB — <strong>31.4 % of the CSV (3.18x smaller)</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Query plans for Q2</strong> (<code>explain("formatted")</code>, full text in <code>logs\part2.log</code>):</p>
+<pre><code>(1) Scan csv                                                     (1) Scan parquet
+Batched: false                                                   Batched: true
+Location: InMemoryFileIndex [.../raw/Food_Inspections.csv]       Location: InMemoryFileIndex [.../parquet/snappy]
+PushedFilters: [IsNotNull(inspection_date)]                      PartitionFilters: [isnotnull(inspection_year#934),
+ReadSchema: struct&lt;facility_type:string,                                            (inspection_year#934 = 2023)]
+                   inspection_date:date,results:string&gt;          ReadSchema: struct&lt;facility_type:string,results:string&gt;
+(2) Filter                                                       (2) Project
+Condition : (isnotnull(inspection_date#10) AND                   ...
+             (year(inspection_date#10) = 2023))
+</code></pre>
+<p><strong>Why Parquet is 4–6x faster:</strong></p>
+<ol>
+<li><strong>Partition pruning.</strong> <code>PartitionFilters: inspection_year = 2023</code> means Spark only
+   lists and opens the <code>inspection_year=2023</code> directory: 1 of 17 files, about 6 MB
+   instead of 334 MB. The CSV plan has no partition filter. Only <code>IsNotNull</code> can be
+   pushed down, and <code>year(...) = 2023</code> is evaluated <em>after</em> every line has been parsed
+   (Filter node 2).</li>
+<li><strong>Column pruning.</strong> Parquet's <code>ReadSchema</code> contains only the 2 columns the query
+   needs. The CSV reader still has to tokenise every field of every line, including
+   the long <code>violations</code> text.</li>
+<li><strong>Vectorised reading.</strong> <code>Batched: true</code> means Parquet is decoded in columnar batches;
+   the CSV is parsed row by row (<code>Batched: false</code>).</li>
+</ol>
+<p>Even Q1, which has no filter and scans every year, is 4x faster: column pruning and
+binary decoding alone account for that.</p>
+<p><img alt="Part 2.4 plans" src="screenshots/part2_4_plans.png" />
+<img alt="Part 2 summary — live run" src="screenshots/part2_run.png" /></p>
+<hr />
+<h2>3. Lakehouse pipeline and Delta Lake (<code>src\part3_lakehouse.py</code>)</h2>
+<pre><code>CSV (raw, 334 MB) ─► Parquet (105 MB, by year) ─► Bronze Delta (105 MB) ─► Silver Delta (125 MB)
+                                                                     │            ├─► silver_violations (1 row / violation)
+                                                                     │            ├─► quarantine_inspections + dq_results
+                                                                     └────────────┴─► 6 Gold Delta tables
+</code></pre>
+<h3>3.1 Bronze Delta table</h3>
+<p>Bronze is a raw copy of the Parquet data plus ingestion metadata, partitioned by year.
+To be able to show APPEND later, the initial load contains only inspections before
+2026-11-01:</p>
+<pre><code class="language-python">def to_bronze(df, batch):
+    return (df.withColumn(&quot;_ingest_ts&quot;, F.current_timestamp())
+              .withColumn(&quot;_batch_id&quot;, F.lit(batch))
+              .withColumn(&quot;_source_file&quot;, F.lit(&quot;Food_Inspections.csv&quot;)))
+
+to_bronze(parquet.filter(F.col(&quot;inspection_date&quot;) &lt; &quot;2026-11-01&quot;), &quot;initial&quot;) \
+    .write.format(&quot;delta&quot;).partitionBy(&quot;inspection_year&quot;).save(BRONZE)                   # v0
+to_bronze(parquet.filter(F.col(&quot;inspection_date&quot;) &gt;= &quot;2026-11-01&quot;), &quot;late_2026_11_12&quot;) \
+    .write.format(&quot;delta&quot;).mode(&quot;append&quot;).save(BRONZE)                                    # v1  APPEND
+</code></pre>
+<pre><code>Bronze v0 (initial load, inspection_date &lt; 2026-11-01): 318,493 rows
+Bronze v1 after APPEND: 319,710 rows (+1,217)
+</code></pre>
+<p><strong>Schema evolution.</strong> The source sends 5 corrected inspections with a new column,
+<code>correction_reason</code>. Appending without <code>mergeSchema</code> is rejected; with it, the column
+is added to the table:</p>
+<pre><code class="language-python">corrections = (to_bronze(fails_2025_first5, &quot;corrections&quot;)
+               .withColumn(&quot;results&quot;, F.lit(&quot;Pass w/ Conditions&quot;))
+               .withColumn(&quot;correction_reason&quot;, F.lit(&quot;re-inspection report attached late&quot;)))
+try:
+    corrections.write.format(&quot;delta&quot;).mode(&quot;append&quot;).save(BRONZE)                 # rejected
+except Exception as e: print(&quot;append WITHOUT mergeSchema rejected -&gt;&quot;, ...)
+corrections.write.format(&quot;delta&quot;).mode(&quot;append&quot;).option(&quot;mergeSchema&quot;, &quot;true&quot;).save(BRONZE)   # v2
+</code></pre>
+<pre><code>append WITHOUT mergeSchema rejected -&gt; AnalysisException [_LEGACY_ERROR_TEMP_DELTA_0007]
+    A schema mismatch detected when writing to the Delta table (Table ID: 0cfdf7b6-...).
+append WITH mergeSchema=true accepted; Bronze columns now end with:
+    ['_ingest_ts', '_batch_id', '_source_file', 'correction_reason']
+Bronze v2 rows: 319,715
+Bronze v3 rows: 319,718        &lt;- 3 labelled DQ test records, see 3.4
++----------------+------+
+|       _batch_id| count|
++----------------+------+
+|     corrections|     5|
+|dq_test_injected|     3|
+|         initial|318493|
+| late_2026_11_12|  1217|
++----------------+------+
+</code></pre>
+<p><img alt="Part 3.1 Bronze, APPEND, schema evolution" src="screenshots/part3_1_bronze_append_schema_evolution.png" /></p>
+<h3>3.2 Silver: cleaning and transformation</h3>
+<p>Silver is built from <strong>Bronze <code>versionAsOf 0</code></strong>, which is itself a time-travel read.
+The cleaning logic lives in <code>clean_inspections()</code> in <code>src\common.py</code>, so the
+incremental pipeline in Part 5 reuses exactly the same rules:</p>
+<pre><code class="language-python">def _clean_str(c):                       # trim, collapse whitespace, '' -&gt; NULL
+    s = F.regexp_replace(F.trim(F.col(c)), r&quot;\s+&quot;, &quot; &quot;)
+    return F.when(s == &quot;&quot;, None).otherwise(s)
+
+out = (out
+  .withColumn(&quot;license_no&quot;, F.col(&quot;license_no&quot;).cast(&quot;double&quot;).cast(&quot;long&quot;))
+  .withColumn(&quot;license_no&quot;, F.when(F.col(&quot;license_no&quot;) &gt; 0, F.col(&quot;license_no&quot;)))          # 0 -&gt; NULL
+  .withColumn(&quot;facility_type&quot;, F.coalesce(F.initcap(F.lower(&quot;facility_type&quot;)), F.lit(&quot;Unknown&quot;)))
+  .withColumn(&quot;risk_level&quot;, F.regexp_extract(&quot;risk&quot;, r&quot;Risk (\d)&quot;, 1).cast(&quot;int&quot;))
+  .withColumn(&quot;risk&quot;, F.when(F.col(&quot;risk&quot;).isNull(), &quot;Unknown&quot;) ...)                        # NULL -&gt; Unknown
+  .withColumn(&quot;city&quot;, F.when((F.levenshtein(city_u, F.lit(&quot;CHICAGO&quot;)) &lt;= 2) |
+                             (city_u == &quot;CHICAGOCHICAGO&quot;), &quot;CHICAGO&quot;).otherwise(city_u))     # typos
+  .withColumn(&quot;zip&quot;, F.regexp_extract(&quot;zip&quot;, r&quot;^(\d{5})&quot;, 1))
+  .withColumn(&quot;violation_count&quot;, F.when(F.col(&quot;violations&quot;).isNull(), 0)
+                                  .otherwise(F.size(F.split(&quot;violations&quot;, r&quot; \| &quot;))))
+  .withColumn(&quot;outcome_group&quot;, F.when(F.col(&quot;results&quot;) == &quot;Fail&quot;, &quot;Fail&quot;)
+                                .when(F.col(&quot;results&quot;).isin(&quot;Pass&quot;, &quot;Pass w/ Conditions&quot;), &quot;Pass&quot;)
+                                .otherwise(&quot;Other&quot;)))
+row_hash = F.sha2(F.concat_ws(&quot;||&quot;, *business_columns), 256)   # change detection for MERGE
+
+def dedupe_latest(df):                   # one row per inspection_id, latest ingest wins
+    w = Window.partitionBy(&quot;inspection_id&quot;).orderBy(F.col(&quot;_ingest_ts&quot;).desc_nulls_last())
+    return df.withColumn(&quot;_rn&quot;, F.row_number().over(w)).filter(&quot;_rn = 1&quot;).drop(&quot;_rn&quot;)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>problem</th>
+<th>handling</th>
+<th>evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>missing values</td>
+<td>empty strings become NULL; NULL facility type/risk become <code>Unknown</code>; licence <code>0</code> becomes NULL; missing coordinates/ZIP/licence are flagged in <code>dq_flags</code></td>
+<td>risk table below; DQ table in 3.4</td>
+</tr>
+<tr>
+<td>duplicates</td>
+<td>exact duplicates and duplicate <code>inspection_id</code>s counted; dedupe keeps the latest <code>_ingest_ts</code></td>
+<td><code>exact duplicates: 0</code>, <code>duplicate ids: 0</code></td>
+</tr>
+<tr>
+<td>data types</td>
+<td><code>license_no</code> string → long, <code>risk</code> → <code>risk_level</code> int + label, derived <code>inspection_year/month</code></td>
+<td>Silver schema</td>
+</tr>
+<tr>
+<td>inconsistent records</td>
+<td>case-normalised facility types (<strong>529 → 474</strong> distinct); city typos fixed (<strong>92 → 84</strong>); ZIP cut to 5 digits; names upper-cased</td>
+<td>output below</td>
+</tr>
+<tr>
+<td>violations text</td>
+<td>parsed into <code>silver_violations</code> (number, description, comment)</td>
+<td>sample below</td>
+</tr>
+</tbody>
+</table>
+<pre><code>Silver is built from Bronze versionAsOf=0 -&gt; 318,493 rows
+rows in            : 318,493
+exact duplicates   : 0
+duplicate ids      : 0  (kept the latest ingested row)
+valid -&gt; silver    : 318,493
+invalid -&gt; quarantine: 0
+
+--- Silver schema ---
+root
+ |-- inspection_id: integer        |-- inspection_date: date
+ |-- dba_name: string              |-- inspection_year: integer
+ |-- aka_name: string              |-- inspection_month: integer
+ |-- license_no: long              |-- inspection_type: string
+ |-- facility_type: string         |-- results: string
+ |-- risk: string                  |-- outcome_group: string
+ |-- risk_level: integer           |-- violations: string
+ |-- address: string               |-- violation_count: integer
+ |-- city: string                  |-- latitude: double
+ |-- state: string                 |-- longitude: double
+ |-- zip: string                   |-- dq_flags: array&lt;string&gt;
+                                   |-- row_hash: string
+
+risk values:                                results values:
++---------------+----------+------+        +--------------------+-------------+------+
+|           risk|risk_level| count|        |             results|outcome_group| count|
++---------------+----------+------+        +--------------------+-------------+------+
+|            All|      NULL|    85|        |                Pass|         Pass|164890|
+|  Risk 1 (High)|         1|237271|        |                Fail|         Fail| 61315|
+|Risk 2 (Medium)|         2| 56417|        |  Pass w/ Conditions|         Pass| 47175|
+|   Risk 3 (Low)|         3| 24633|        |     Out of Business|        Other| 26030|
+|        Unknown|      NULL|    87|        |            No Entry|        Other| 14332|
++---------------+----------+------+        |           Not Ready|        Other|  4655|
+                                           |Business Not Located|        Other|    96|
+city: raw distinct vs silver distinct = 92 -&gt; 84
+facility_type: raw distinct vs silver distinct = 529 -&gt; 474
+</code></pre>
+<p><strong>Violations parsing.</strong> The <code>violations</code> field holds several violations separated by
+<code>" | "</code>, each in the form <code>"&lt;n&gt;. &lt;DESCRIPTION&gt; - Comments: &lt;text&gt;"</code>. It is exploded
+into one row per violation:</p>
+<pre><code class="language-python">v = silver.select(&quot;inspection_id&quot;, ..., F.posexplode(F.split(&quot;violations&quot;, r&quot; \| &quot;))
+                  .alias(&quot;violation_pos&quot;, &quot;violation_raw&quot;))
+v = (v.withColumn(&quot;violation_no&quot;, F.regexp_extract(&quot;violation_raw&quot;, r&quot;^\s*(\d+)\.&quot;, 1).cast(&quot;int&quot;))
+      .withColumn(&quot;violation_desc&quot;, F.trim(F.regexp_extract(&quot;violation_raw&quot;,
+                                  r&quot;^\s*\d+\.\s*(.*?)(?:\s+-\s+Comments:|$)&quot;, 1)))
+      .withColumn(&quot;violation_comment&quot;, F.trim(F.regexp_extract(&quot;violation_raw&quot;, r&quot;Comments:\s*(.*)$&quot;, 1))))
+</code></pre>
+<pre><code>+-------------+------------+-------------------------------------------------------+---------------------------------------------+
+|inspection_id|violation_no|violation_desc                                         |comment                                      |
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+|1956094      |31          |CLEAN MULTI-USE UTENSILS AND SINGLE SERVICE ARTICLES PR|OBSERVED SHEET PAN NOT INVERTED FOR STORAGE.I|
+|1956094      |34          |FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COV|OBSERVED FLOORS WITH PAPER AND REFUSE ON FLOO|
+|1956108      |29          |PREVIOUS MINOR VIOLATION(S) CORRECTED 7-42-090         |PREVIOUS MINOR VIOLATION NOT CORRECTED VIOLAT|
+</code></pre>
+<p>After the MERGE in 3.5, <code>silver_violations</code> was rebuilt from the final Silver table:
+<strong>985,593 violation rows</strong>.</p>
+<p><img alt="Part 3.2 Silver" src="screenshots/part3_2_silver_cleaning.png" />
+<img alt="Part 3.2 standardisation and violations" src="screenshots/part3_2b_silver_standardisation_violations.png" /></p>
+<h3>3.3 Gold tables</h3>
+<p>Six Gold Delta tables are computed from the final Silver table with Spark SQL. Example:</p>
+<pre><code class="language-sql">-- gold/monthly_kpis
+SELECT inspection_year, inspection_month, COUNT(*) AS inspections,
+       SUM(CASE WHEN results='Pass' THEN 1 ELSE 0 END) AS pass,
+       SUM(CASE WHEN results='Pass w/ Conditions' THEN 1 ELSE 0 END) AS pass_w_conditions,
+       SUM(CASE WHEN results='Fail' THEN 1 ELSE 0 END) AS fail,
+       ROUND(SUM(CASE WHEN results='Fail' THEN 1 ELSE 0 END) * 100.0 /
+             NULLIF(SUM(CASE WHEN outcome_group IN ('Pass','Fail') THEN 1 ELSE 0 END),0), 2) AS fail_rate_pct,
+       ROUND(AVG(violation_count), 2) AS avg_violations
+FROM silver GROUP BY inspection_year, inspection_month
+</code></pre>
+<pre><code>gold/monthly_kpis             rows=    204      gold/outcomes_by_zip          rows=    141
+gold/outcomes_by_risk         rows=     33      gold/violation_frequency      rows=    110  (split by code era)
+gold/outcomes_by_facility     rows=    474      gold/establishment_scorecard  rows= 49,468  (per licence)
+
+--- gold/monthly_kpis (latest months) ---
+|inspection_year|inspection_month|inspections|pass|pass_w_conditions|fail|fail_rate_pct|avg_violations|
+|           2026|              12|        268| 112|               30|  60|        29.70|          2.49|
+|           2026|              11|        949| 537|               82| 165|        21.05|          2.36|
+|           2026|              10|       1127| 627|              110| 234|        24.10|          2.56|
+|           2026|               9|       1329| 727|              155| 274|        23.70|          2.56|
+</code></pre>
+<p><img alt="Part 3.3 Gold" src="screenshots/part3_3_gold.png" /></p>
+<h3>3.4 Data quality checks, invalid records kept for review</h3>
+<p>Every row gets two arrays of failed rules:</p>
+<pre><code class="language-python"># hard rules -&gt; row goes to quarantine_inspections
+F.array_compact(F.array(
+    F.when(F.col(&quot;inspection_id&quot;).isNull(),               F.lit(&quot;inspection_id_null&quot;)),
+    F.when(F.col(&quot;inspection_date&quot;).isNull(),             F.lit(&quot;inspection_date_null&quot;)),
+    F.when(F.col(&quot;inspection_date&quot;) &lt; &quot;2010-01-01&quot;,       F.lit(&quot;inspection_date_too_old&quot;)),
+    F.when(F.col(&quot;inspection_date&quot;) &gt; F.current_date(),   F.lit(&quot;inspection_date_in_future&quot;)),
+    F.when(~F.col(&quot;results&quot;).isin(VALID_RESULTS),         F.lit(&quot;results_invalid&quot;)),
+    F.when(F.col(&quot;dba_name&quot;).isNull(),                    F.lit(&quot;dba_name_null&quot;))))      # -&gt; dq_errors
+# soft rules -&gt; row stays in Silver, rule name kept in dq_flags
+#   missing_geo, geo_out_of_bounds (outside 41.60-42.10 N / -87.95..-87.50 E), missing_zip,
+#   missing_license, non_chicago_city, missing_risk                                           # -&gt; dq_flags
+
+valid   = deduped.filter(F.size(&quot;dq_errors&quot;) == 0)   # -&gt; Silver
+invalid = deduped.filter(F.size(&quot;dq_errors&quot;) &gt; 0)    # -&gt; quarantine_inspections (with dq_errors)
+</code></pre>
+<p>The rule counts of each run are stored in the Delta table <code>dq_results</code>
+(scope, rule, severity, failed_rows, checked_rows, failed_pct, action, run_ts).</p>
+<p><strong>Full load (Bronze v0, 318,493 rows):</strong></p>
+<pre><code>+-------------------------+--------+-----------+------------+----------+-------------------------+
+|rule                     |severity|failed_rows|checked_rows|failed_pct|action                   |
++-------------------------+--------+-----------+------------+----------+-------------------------+
+|inspection_date_in_future|error   |0          |318493      |0.0       |quarantined              |
+|inspection_id_null       |error   |0          |318493      |0.0       |quarantined              |
+|results_invalid          |error   |0          |318493      |0.0       |quarantined              |
+|inspection_date_null     |error   |0          |318493      |0.0       |quarantined              |
+|dba_name_null            |error   |0          |318493      |0.0       |quarantined              |
+|inspection_date_too_old  |error   |0          |318493      |0.0       |quarantined              |
+|missing_geo              |warning |13898      |318493      |4.364     |kept, flagged in dq_flags|
+|missing_license          |warning |861        |318493      |0.27      |kept, flagged in dq_flags|
+|non_chicago_city         |warning |290        |318493      |0.091     |kept, flagged in dq_flags|
+|missing_risk             |warning |87         |318493      |0.027     |kept, flagged in dq_flags|
+|missing_zip              |warning |42         |318493      |0.013     |kept, flagged in dq_flags|
+|geo_out_of_bounds        |warning |24         |318493      |0.008     |kept, flagged in dq_flags|
++-------------------------+--------+-----------+------------+----------+-------------------------+
+</code></pre>
+<p>The real export breaks <strong>no</strong> hard rule. The quality issues it does have are missing
+values: 4.4% of rows have no coordinates, and some have no licence or ZIP. These rows
+are kept, because they're still valid inspections, and the flag lets analyses that
+need geography exclude them.</p>
+<p>Since the real data never reached the quarantine path, it was tested on purpose:
+<strong>3 deliberately broken test records</strong>, clearly labelled <code>_batch_id = dq_test_injected</code>
+and with IDs offset by +900,000,000, were appended to Bronze (v3). They went through
+the same checks during the incremental load (3.5b):</p>
+<pre><code>--- DQ review: quarantine table (invalid rows kept for review) ---
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+|inspection_id|_batch_id       |dba_name               |inspection_date|results  |dq_errors                       |
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+|902629233    |dq_test_injected|THE L STATION          |NULL           |Pass     |[inspection_date_null]          |
+|902629234    |dq_test_injected|THE L STATION CHOPHOUSE|2031-01-01     |Not Ready|[inspection_date_in_future]     |
+|902629239    |dq_test_injected|NULL                   |2026-01-05     |PASSED???|[results_invalid, dba_name_null]|
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+--- DQ review: dq_results for the incremental batch (error rules) ---
+|inspection_id_null       |0|1225|0.0  |quarantined|
+|inspection_date_null     |1|1225|0.082|quarantined|
+|inspection_date_too_old  |0|1225|0.0  |quarantined|
+|inspection_date_in_future|1|1225|0.082|quarantined|
+|results_invalid          |1|1225|0.082|quarantined|
+|dba_name_null            |1|1225|0.082|quarantined|
+test ids present in silver: 0
+</code></pre>
+<p>All 3 were caught, each with the exact rule it broke, and kept in the quarantine table
+for review. None reached Silver.</p>
+<p><img alt="Part 3.4 data quality" src="screenshots/part3_4_data_quality.png" /></p>
+<h3>3.5 Delta Lake operations</h3>
+<p><strong>Constraints / validation rules on Silver</strong></p>
+<pre><code class="language-python">spark.sql(f&quot;ALTER TABLE delta.`{SILVER}` ADD CONSTRAINT inspection_id_not_null CHECK (inspection_id IS NOT NULL)&quot;)
+spark.sql(f&quot;ALTER TABLE delta.`{SILVER}` ADD CONSTRAINT valid_inspection_date CHECK (inspection_date &gt;= '2010-01-01')&quot;)
+spark.sql(f&quot;ALTER TABLE delta.`{SILVER}` ADD CONSTRAINT valid_results CHECK (results IN ('Pass', ... ))&quot;)
+bad_row = silver.limit(1).withColumn(&quot;inspection_id&quot;, F.lit(-1)) \
+                         .withColumn(&quot;inspection_date&quot;, F.to_date(F.lit(&quot;1999-05-01&quot;)))
+bad_row.write.format(&quot;delta&quot;).mode(&quot;append&quot;).save(SILVER)        # must fail
+</code></pre>
+<pre><code>|delta.constraints.inspection_id_not_null|inspection_id IS NOT NULL      |
+|delta.constraints.valid_inspection_date |inspection_date &gt;= '2010-01-01'|
+|delta.constraints.valid_results         |results IN ( 'Pass' , 'Pass w/ Conditions' , 'Fail' , ... )|
+
+insert of inspection_date=1999-05-01 REJECTED by Delta -&gt;
+  org.apache.spark.sql.delta.schema.DeltaInvariantViolationException: [DELTA_VIOLATE_CONSTRAINT_WITH_VALUES]
+  CHECK constraint valid_inspection_date (inspection_date &gt;= '2010-01-01') violated by row with values: ...
+</code></pre>
+<p>The write is refused as a whole, so the table can't contain such a row. Delta OSS 3.2
+doesn't support <code>ALTER COLUMN … SET NOT NULL</code> on an existing nullable column (it
+raised <code>Cannot change nullable column to non-nullable</code>), so NOT NULL is enforced with
+a CHECK constraint instead.</p>
+<p><img alt="Part 3.5a constraints" src="screenshots/part3_5a_constraints.png" /></p>
+<p><strong>MERGE (upsert) with schema evolution.</strong> The new Bronze rows (late batch +
+corrections + test rows) are cleaned and DQ-split. The valid rows are merged into
+Silver on the business key. A matched row is rewritten only when its content hash
+changed, so unchanged rows are skipped:</p>
+<pre><code class="language-python">spark.conf.set(&quot;spark.databricks.delta.schema.autoMerge.enabled&quot;, &quot;true&quot;)
+(DeltaTable.forPath(spark, SILVER).alias(&quot;t&quot;)
+ .merge(upd.alias(&quot;s&quot;), &quot;t.inspection_id = s.inspection_id&quot;)
+ .whenMatchedUpdateAll(condition=&quot;t.row_hash &lt;&gt; s.row_hash&quot;)
+ .whenNotMatchedInsertAll()
+ .execute())
+</code></pre>
+<pre><code>incoming rows: 1,225   valid -&gt; MERGE: 1,222   invalid -&gt; quarantine: 3
+{'numSourceRows': '1222', 'numTargetRowsInserted': '1217', 'numTargetRowsUpdated': '5',
+ 'numTargetRowsMatchedUpdated': '5', 'numOutputRows': '8579'}
+Silver columns now include correction_reason: True
+</code></pre>
+<p>The 1,217 late inspections were inserted and the 5 corrections updated their existing
+rows. With <code>autoMerge</code>, Silver also gained the new <code>correction_reason</code> column, which
+is schema evolution through MERGE.</p>
+<p><img alt="Part 3.5b MERGE and quarantine" src="screenshots/part3_5b_merge_quarantine.png" /></p>
+<p><strong>Time travel</strong></p>
+<pre><code class="language-python">v0 = spark.read.format(&quot;delta&quot;).option(&quot;versionAsOf&quot;, 0).load(SILVER)
+spark.sql(f&quot;SELECT COUNT(*) FROM delta.`{SILVER}` VERSION AS OF 0 WHERE inspection_date &gt;= '2026-11-01'&quot;)
+</code></pre>
+<pre><code>Silver versionAsOf 0 : 318,493 rows
+Silver version 4    : 319,710 rows
+inspection 2609906 at v0:   |2609906|ORIGINAL PANCAKE HOUSE|Fail              |
+inspection 2609906 now:     |2609906|ORIGINAL PANCAKE HOUSE|Pass w/ Conditions|re-inspection report attached late|
+rows_in_nov_dec_2026 (VERSION AS OF 0) = 0
+</code></pre>
+<p><img alt="Part 3.5c time travel" src="screenshots/part3_5c_time_travel.png" /></p>
+<p><strong>Table history</strong> (<code>DeltaTable.history()</code> = <code>DESCRIBE HISTORY</code>):</p>
+<pre><code>--- DESCRIBE HISTORY bronze_inspections ---
+|version|timestamp              |operation|parameters                                         |metrics                                        |
+|      3|2026-12-11 23:13:05.366|WRITE    |{&quot;mode&quot;:&quot;Append&quot;,&quot;partitionBy&quot;:&quot;[]&quot;}               |{&quot;numFiles&quot;:&quot;3&quot;,&quot;numOutputRows&quot;:&quot;3&quot;,...}       |
+|      2|2026-12-11 23:13:01.027|WRITE    |{&quot;mode&quot;:&quot;Append&quot;,&quot;partitionBy&quot;:&quot;[]&quot;}               |{&quot;numFiles&quot;:&quot;1&quot;,&quot;numOutputRows&quot;:&quot;5&quot;,...}       |
+|      1|2026-12-11 23:12:57.294|WRITE    |{&quot;mode&quot;:&quot;Append&quot;,&quot;partitionBy&quot;:&quot;[]&quot;}               |{&quot;numFiles&quot;:&quot;1&quot;,&quot;numOutputRows&quot;:&quot;1217&quot;,...}    |
+|      0|2026-12-11 23:12:49.613|WRITE    |{&quot;mode&quot;:&quot;ErrorIfExists&quot;,&quot;partitionBy&quot;:&quot;[\&quot;inspection_year\&quot;]&quot;}|{&quot;numFiles&quot;:&quot;17&quot;,&quot;numOutputRows&quot;:&quot;318493&quot;,...}|
+
+--- DESCRIBE HISTORY silver_inspections ---
+|      4|2026-12-11 23:15:21.495|MERGE         |{&quot;predicate&quot;:&quot;[\&quot;(inspection_id#20468 = inspection_id#17803)\&quot;]&quot;,...|{&quot;numTargetRowsCopied&quot;:&quot;7357&quot;,&quot;numTargetRowsDeleted&quot;:&quot;0&quot;,...|
+|      3|2026-12-11 23:15:06.252|ADD CONSTRAINT|{&quot;name&quot;:&quot;valid_results&quot;,&quot;expr&quot;:&quot;results IN ( 'Pass' , ...         |{}|
+|      2|2026-12-11 23:15:04.011|ADD CONSTRAINT|{&quot;name&quot;:&quot;valid_inspection_date&quot;,&quot;expr&quot;:&quot;inspection_date &gt;= '2010-01...|{}|
+|      1|2026-12-11 23:15:01.691|ADD CONSTRAINT|{&quot;name&quot;:&quot;inspection_id_not_null&quot;,&quot;expr&quot;:&quot;inspection_id IS NOT NULL&quot;}|{}|
+|      0|2026-12-11 23:14:04.114|WRITE         |{&quot;mode&quot;:&quot;ErrorIfExists&quot;,&quot;partitionBy&quot;:&quot;[\&quot;inspection_year\&quot;]&quot;}      |{&quot;numFiles&quot;:&quot;85&quot;,&quot;numOutputRows&quot;:&quot;318493&quot;,...}|
+</code></pre>
+<p>The history records every operation with its parameters and metrics: the three
+appends of Bronze, the three constraints, and the MERGE. <code>numTargetRowsCopied = 7357</code>
+shows that the MERGE rewrote only the files containing matched rows, not the whole table.</p>
+<p><img alt="Part 3.5d history" src="screenshots/part3_5d_history.png" /></p>
+<p><strong>Storage across the pipeline</strong></p>
+<pre><code>CSV 334.19 MB -&gt; Parquet 104.95 MB -&gt; Bronze 105.08 MB -&gt; Silver 124.63 MB
+  silver_violations 147.24 MB (two versions on disk: v0 and the rebuilt v1, kept for time travel)
+  quarantine 0.02 MB, dq_results 0.03 MB, gold 1.15 MB in total
+</code></pre>
+<p>Bronze is about the size of the Parquet copy, since it is the same data plus 3 small
+metadata columns. Silver is about 19% larger because it adds derived columns, the
+64-character <code>row_hash</code> and the <code>dq_flags</code> array, and is written as 85 files
+(partition × task). Delta keeps old data files until <code>VACUUM</code>, which is why
+<code>silver_violations</code> shows the space of two versions.</p>
+<p><img alt="Part 3 summary — live run" src="screenshots/part3_run.png" /></p>
+<hr />
+<h2>4. Analysis and KPIs (<code>src\part4_analysis.py</code>)</h2>
+<p>"Conclusive" inspections are those with result Pass, Pass w/ Conditions or Fail
+(<strong>274,366</strong>). Out of Business, No Entry and Not Ready are excluded from the rates,
+because no assessment was made.</p>
+<h3>4.1 KPIs</h3>
+<pre><code class="language-python">k = conclusive.agg(F.count(&quot;*&quot;).alias(&quot;conclusive&quot;),
+                   F.sum(F.when(F.col(&quot;results&quot;) == &quot;Fail&quot;, 1).otherwise(0)).alias(&quot;fails&quot;),
+                   F.sum(F.when(F.col(&quot;results&quot;) == &quot;Pass&quot;, 1).otherwise(0)).alias(&quot;clean_pass&quot;),
+                   F.avg(&quot;violation_count&quot;), F.avg(F.when(F.col(&quot;results&quot;) == &quot;Fail&quot;, F.col(&quot;violation_count&quot;))))
+# K6: next inspection of the same licence after a failure (window function)
+w = Window.partitionBy(&quot;license_no&quot;).orderBy(&quot;inspection_date&quot;, &quot;inspection_id&quot;)
+nxt = (conclusive.withColumn(&quot;next_date&quot;, F.lead(&quot;inspection_date&quot;).over(w))
+                 .withColumn(&quot;next_outcome&quot;, F.lead(&quot;outcome_group&quot;).over(w))
+                 .filter((F.col(&quot;results&quot;) == &quot;Fail&quot;) &amp; F.col(&quot;next_date&quot;).isNotNull())
+                 .withColumn(&quot;days_to_next&quot;, F.datediff(&quot;next_date&quot;, &quot;inspection_date&quot;)))
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>KPI</th>
+<th>definition</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1 Fail rate</td>
+<td>Fail / conclusive</td>
+<td><strong>22.43 %</strong></td>
+</tr>
+<tr>
+<td>K2 Clean pass rate</td>
+<td>Pass (no conditions) / conclusive</td>
+<td><strong>60.34 %</strong></td>
+</tr>
+<tr>
+<td>K3 Violations per inspection</td>
+<td>avg <code>violation_count</code>, conclusive / failed only</td>
+<td><strong>3.57 / 5.74</strong></td>
+</tr>
+<tr>
+<td>K4 Re-inspection pass rate</td>
+<td>share of <code>*Re-inspection</code> types that pass</td>
+<td><strong>90.23 %</strong></td>
+</tr>
+<tr>
+<td>K5 Repeat-failure rate</td>
+<td>licences with ≥ 2 fails / all licences</td>
+<td><strong>26.74 %</strong></td>
+</tr>
+<tr>
+<td>K6 Recovery after a failure</td>
+<td>median days to the next inspection / share of those that pass</td>
+<td><strong>7 days / 88.28 %</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Part 4.1 KPIs" src="screenshots/part4_1_kpis.png" /></p>
+<h3>4.2 Inspection outcomes by time, risk, facility type and location</h3>
+<p><strong>By year</strong></p>
+<pre><code>|year| pass|pass_w_cond|fail|fail_rate_pct|cond_rate_pct|
+|2010|11454|       1425|4503|        25.91|         8.20|
+|2013|11964|       1755|3349|        19.62|        10.28|
+|2017|12239|       2139|4121|        22.28|        11.56|
+|2018| 6371|       5160|3318|        22.35|        34.75|
+|2019| 4568|       7941|3612|        22.41|        49.26|
+|2020| 5736|       3929|2935|        23.29|        31.18|
+|2022| 8229|       2503|3554|        24.88|        17.52|
+|2025|10388|       2286|3386|        21.08|        14.23|
+|2026| 8333|       1861|2785|        21.46|        14.34|      (all 17 years in logs\part4.log)
+</code></pre>
+<p><img alt="Outcomes by year" src="results/charts/01_outcomes_by_year.png" /></p>
+<p><strong>By risk category</strong></p>
+<pre><code>|risk           |inspections|pass_pct|cond_pct|fail_pct|avg_violations|
+|Risk 1 (High)  |208754     |60.54   |17.62   |21.84   |3.73          |
+|Risk 2 (Medium)|47781      |59.90   |17.59   |22.51   |3.31          |
+|Risk 3 (Low)   |17789      |59.17   |11.80   |29.04   |2.5           |
+</code></pre>
+<p><img alt="Outcomes by risk" src="results/charts/05_outcomes_by_risk.png" /></p>
+<p><img alt="Part 4.2 by year and risk" src="screenshots/part4_2a_outcomes_by_year_risk.png" /></p>
+<p><strong>By facility type</strong> (the 12 most inspected types)</p>
+<pre><code>|facility_type                  |inspections|fail_pct|avg_violations|
+|Restaurant                     |186458     |21.70   |3.8           |
+|Grocery Store                  |33024      |26.09   |3.76          |
+|School                         |19348      |22.34   |2.7           |
+|Children's Services Facility   |7405       |18.14   |2.28          |
+|Bakery                         |3950       |24.61   |4.04          |
+|Long Term Care                 |2318       |24.63   |3.69          |
+|Mobile Food Preparer           |1199       |27.69   |2.1           |
+|Liquor                         |1177       |36.79   |2.51          |
+|Hospital                       |951        |16.40   |2.62          |
+</code></pre>
+<p><img alt="Fail rate by facility" src="results/charts/02_fail_rate_by_facility.png" /></p>
+<p><strong>By location (ZIP, ≥ 1,000 inspections) and by inspection type</strong></p>
+<pre><code>highest fail rate            lowest fail rate                 |inspection_type         |inspections|fail_pct|
+|60619| 5384|29.72|          |60666| 3884|12.49|              |Canvass                 |133398     |22.63   |
+|60628| 4908|28.36|          |60606| 4288|14.18|              |License                 |37556      |33.89   |
+|60620| 5218|28.25|          |60638| 3801|14.55|              |Canvass Re-inspection   |35156      |8.78    |
+|60651| 3824|28.19|          |60601| 4647|15.09|              |Complaint               |28703      |35.23   |
+|60636| 3115|27.87|          |60604| 1681|15.47|              |License Re-inspection   |12816      |10.80   |
+                                                              |Complaint Re-inspection |12641      |11.53   |
+</code></pre>
+<p><img alt="Part 4.2 by facility and ZIP" src="screenshots/part4_2b_outcomes_by_facility_zip.png" /></p>
+<h3>4.3 Common violations and failure patterns</h3>
+<p>Chicago switched to a new violation numbering on <strong>1 July 2018</strong>, so a code number
+means different things before and after that date. Violations are therefore analysed
+on the current code set only (inspections from 2018-07-01). The <em>lift</em> compares how
+often a violation appears in failed inspections versus passed ones:</p>
+<pre><code class="language-python">top = spark.sql(f&quot;&quot;&quot;
+  SELECT violation_no, FIRST(violation_desc) AS description,
+         COUNT(DISTINCT inspection_id) AS inspections_cited,
+         ROUND(100.0*COUNT(DISTINCT CASE WHEN results='Fail'  THEN inspection_id END)/{n_fail},2) AS pct_of_fails,
+         ROUND(100.0*COUNT(DISTINCT CASE WHEN results&lt;&gt;'Fail' THEN inspection_id END)/{n_pass},2) AS pct_of_passes
+  FROM viol_new GROUP BY violation_no&quot;&quot;&quot;).withColumn(&quot;fail_lift&quot;, F.col(&quot;pct_of_fails&quot;) / F.col(&quot;pct_of_passes&quot;))
+</code></pre>
+<pre><code>--- Top 10 most cited violations ---
+|violation_no|description                                                 |inspections_cited|pct_of_fails|pct_of_passes|
+|55          |PHYSICAL FACILITIES INSTALLED, MAINTAINED &amp; CLEAN           |54093            |53.66       |41.06        |
+|47          |FOOD &amp; NON-FOOD CONTACT SURFACES CLEANABLE, PROPERLY DESIGNE|28901            |29.57       |21.67        |
+|49          |NON-FOOD/FOOD CONTACT SURFACES CLEAN                        |27087            |30.61       |19.46        |
+|51          |PLUMBING INSTALLED; PROPER BACKFLOW DEVICES                 |24772            |26.66       |18.19        |
+|10          |ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE |21967            |36.58       |12.32        |
+|56          |ADEQUATE VENTILATION &amp; LIGHTING; DESIGNATED AREAS USED      |19718            |21.10       |14.51        |
+|38          |INSECTS, RODENTS, &amp; ANIMALS NOT PRESENT                     |19378            |45.78       |6.89         |
+|58          |ALLERGEN TRAINING AS REQUIRED                               |19000            |18.52       |14.52        |
+|5           |PROCEDURES FOR RESPONDING TO VOMITING AND DIARRHEAL EVENTS  |18755            |22.75       |13.02        |
+|3           |MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLOYEE; KNOWLEDG|16817            |20.60       |11.61        |
+
+--- Violations most over-represented in FAILED inspections (lift, cited &gt;= 500 times) ---
+|59          |PREVIOUS PRIORITY FOUNDATION VIOLATION CORRECTED            |5.46        |0.19         |28.74    |
+|50          |HOT &amp; COLD WATER AVAILABLE; ADEQUATE PRESSURE               |3.99        |0.31         |12.87    |
+|60          |PREVIOUS CORE VIOLATION CORRECTED                           |16.00       |1.56         |10.26    |
+|48          |WAREWASHING FACILITIES: INSTALLED, MAINTAINED &amp; USED; TEST S|18.50       |2.74         |6.75     |
+|38          |INSECTS, RODENTS, &amp; ANIMALS NOT PRESENT                     |45.78       |6.89         |6.64     |
+|54          |GARBAGE &amp; REFUSE PROPERLY DISPOSED; FACILITIES MAINTAINED   |12.10       |2.31         |5.24     |
+
+--- Violations per inspection vs outcome (since Jul 2018) ---
+|results           |inspections|avg_violations|median_violations|
+|Fail              |28001      |6.67          |6                |
+|Pass w/ Conditions|30775      |5.18          |5                |
+|Pass              |64370      |2.09          |2                |
+
+--- Fail rate by month of year (2010-2025) ---
+month  1: 22.42  2: 22.58  3: 22.07  4: 22.44  5: 22.03  6: 22.77
+month  7: 23.30  8: 24.09  9: 23.39 10: 22.78 11: 21.42 12: 19.90
+</code></pre>
+<p><img alt="Top violations" src="results/charts/03_top_violations.png" />
+<img alt="Fail rate by month" src="results/charts/04_fail_rate_by_month.png" /></p>
+<p><img alt="Part 4.3 top violations" src="screenshots/part4_3a_top_violations.png" />
+<img alt="Part 4.3 patterns" src="screenshots/part4_3b_violation_patterns.png" /></p>
+<h3>4.4 Findings (each backed by the outputs above)</h3>
+<ol>
+<li><strong>The fail rate is stable, but "Pass w/ Conditions" surged with the July 2018 code change.</strong>
+   The fail rate averages 22.1% in 2010–2017 and 23.1% in 2019–2025. The share of
+   <em>Pass w/ Conditions</em> rose from an average of 10.7% (2010–2017) to 34.8% in 2018 and
+   <strong>49.3% in 2019</strong>, then fell back to 14.2% in 2025 (by-year table, chart 01). The
+   new rules mainly moved inspections from <em>Pass</em> to <em>Pass w/ Conditions</em>: Pass fell
+   from 12,239 (2017) to 4,568 (2019). They did not create more failures.</li>
+<li><strong>Pests and uncorrected earlier violations separate fails from passes.</strong> Violation
+   #38 (insects, rodents, animals) appears in <strong>45.8% of failed</strong> but only 6.9% of
+   passed inspections. #59/#60 ("previous violation corrected" cited because it was
+   <em>not</em> corrected) are 10–29x over-represented in fails. The most common violation,
+   #55 physical facilities, barely separates them (53.7% vs 41.1%). (Violation tables, chart 03.)</li>
+<li><strong>Low-risk establishments fail more often.</strong> Risk 3 (Low) has a 29.0% fail rate
+   versus 21.8% for Risk 1 (High), even though high-risk places get more violations
+   per visit (3.73 vs 2.50). (Risk table, chart 05.)</li>
+<li><strong>Failures are fixed quickly.</strong> The next inspection after a failure comes after a
+   median of <strong>7 days</strong>, and 88.3% of those visits pass. Re-inspections overall pass
+   90.2% of the time, and their fail rate (8.8–11.5%) is far below that of complaint
+   (35.2%) and licence (33.9%) inspections. (KPIs K4, K6; inspection-type table.)</li>
+<li><strong>Where and what matters.</strong> Among ZIP codes with at least 1,000 inspections the fail
+   rate ranges from 12.5% (60666, O'Hare airport) to 29.7% (60619). Liquor stores
+   (36.8%) and grocery stores (26.1%) fail more than restaurants (21.7%). Failures are
+   slightly more frequent in summer (August 24.1%) and least frequent in December
+   (19.9%). (ZIP and facility tables, charts 02 and 04.)</li>
+</ol>
+<p><img alt="Part 4.4 findings" src="screenshots/part4_4_findings.png" /></p>
+<hr />
+<h2>5. Incremental processing and optimization (<code>src\part5_incremental_optimize.py</code>)</h2>
+<h3>5.1 Date-based batches: initial load, then incremental loads</h3>
+<table>
+<thead>
+<tr>
+<th>batch</th>
+<th>date range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1 (initial load)</td>
+<td>2010-01-01 → 2022-12-31</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>2023</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>2024</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>2025-01-01 → 2026-12-31</td>
+</tr>
+</tbody>
+</table>
+<p>Each batch is processed with an <strong>idempotent</strong> pattern at both layers:</p>
+<pre><code class="language-python">def process_batch(batch_id, start, end, run_label):
+    src = (source.filter(F.col(&quot;inspection_date&quot;).between(start, end))
+           .withColumn(&quot;_batch_id&quot;, F.lit(batch_id)).withColumn(&quot;_ingest_ts&quot;, F.current_timestamp()))
+    # bronze: replace exactly this batch -&gt; a rerun overwrites instead of appending again
+    if DeltaTable.isDeltaTable(spark, INC_BRONZE):
+        src.write.format(&quot;delta&quot;).mode(&quot;overwrite&quot;) \
+           .option(&quot;replaceWhere&quot;, f&quot;_batch_id = '{batch_id}'&quot;).save(INC_BRONZE)
+    else:
+        src.write.format(&quot;delta&quot;).partitionBy(&quot;_batch_id&quot;).save(INC_BRONZE)
+    # silver: MERGE on the business key, update only if the content changed
+    clean = dedupe_latest(clean_inspections(src)).filter(F.size(&quot;dq_errors&quot;) == 0).select(*SILVER_COLUMNS)
+    if not DeltaTable.isDeltaTable(spark, INC_SILVER):
+        clean.write.format(&quot;delta&quot;).partitionBy(&quot;inspection_year&quot;).save(INC_SILVER)       # initial load
+    else:
+        (DeltaTable.forPath(spark, INC_SILVER).alias(&quot;t&quot;)
+         .merge(clean.alias(&quot;s&quot;), &quot;t.inspection_id = s.inspection_id&quot;)
+         .whenMatchedUpdateAll(condition=&quot;t.row_hash &lt;&gt; s.row_hash&quot;)
+         .whenNotMatchedInsertAll().execute())
+    # ... append one row to the inc_batch_log Delta table
+</code></pre>
+<h3>5.2 Re-running a batch creates no duplicates</h3>
+<pre><code>B1_2010_2022   run 1  source=247,654  initial load inserted=247,654 updated=0 bronze_total=247,654 silver_total=247,654 distinct_ids=247,654
+B2_2023        run 1  source= 18,261  merge        inserted= 18,261 updated=0 bronze_total=265,915 silver_total=265,915 distinct_ids=265,915
+B3_2024        run 1  source= 19,228  merge        inserted= 19,228 updated=0 bronze_total=285,143 silver_total=285,143 distinct_ids=285,143
+B4_2025_2026   run 1  source= 34,567  merge        inserted= 34,567 updated=0 bronze_total=319,710 silver_total=319,710 distinct_ids=319,710
+B3_2024        RERUN  source= 19,228  merge        inserted=      0 updated=0 bronze_total=319,710 silver_total=319,710 distinct_ids=319,710
+silver rows before rerun=319,710  after rerun=319,710  duplicate inspection_ids=0  -&gt; idempotent: True
+check: incremental silver (319,710) vs full-load silver from part 3 (319,710)
+</code></pre>
+<p>Re-running B3 inserted <strong>0</strong> rows and updated <strong>0</strong>. Bronze stayed at 319,710
+(<code>replaceWhere</code> replaced the batch instead of appending it again), and Silver has
+<strong>0 duplicate IDs</strong>. The incremental result equals the full load from Part 3. Every
+run, including the re-run, is logged in the <code>inc_batch_log</code> Delta table.</p>
+<p><img alt="Part 5.1/5.2 incremental and re-run" src="screenshots/part5_1_2_incremental_rerun.png" /></p>
+<h3>5.3 Optimization techniques, before vs after</h3>
+<table>
+<thead>
+<tr>
+<th>technique</th>
+<th>before (s)</th>
+<th>after (s)</th>
+<th>speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1 partition pruning</td>
+<td>0.176</td>
+<td>0.144</td>
+<td>1.2x</td>
+</tr>
+<tr>
+<td>O2 caching (4-query session)</td>
+<td>2.508</td>
+<td>0.526</td>
+<td><strong>4.8x</strong></td>
+</tr>
+<tr>
+<td>O3 broadcast join</td>
+<td>1.032</td>
+<td>0.786</td>
+<td>1.3x</td>
+</tr>
+<tr>
+<td>O4 Delta OPTIMIZE (file compaction)</td>
+<td>0.439</td>
+<td>0.374</td>
+<td>1.2x</td>
+</tr>
+</tbody>
+</table>
+<p><strong>O1 Partition pruning.</strong> The same query (2025 inspections per facility type, filter
+<code>inspection_year = 2025</code>) runs against an unpartitioned Parquet copy (4 files) and the
+year-partitioned copy (17 files):</p>
+<pre><code>unpartitioned parquet (4 files)              best of 3: 0.176s
+partitioned by year (1 of 17 files read)     best of 3: 0.144s   speed-up 1.2x
+BEFORE: Location: InMemoryFileIndex [.../parquet/unpartitioned]
+        PushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2025)]
+        ReadSchema: struct&lt;facility_type:string,results:string,inspection_year:int&gt;
+        (2) Filter  Condition : (isnotnull(inspection_year) AND (inspection_year = 2025))
+AFTER:  Location: InMemoryFileIndex [.../parquet/snappy]
+        PartitionFilters: [isnotnull(inspection_year#25779), (inspection_year#25779 = 2025)]
+        ReadSchema: struct&lt;facility_type:string,results:string&gt;          (no Filter node)
+</code></pre>
+<p>Without partitions, the predicate can only be <em>pushed</em> into the Parquet reader. All
+files are opened, row-group statistics skip some data, and a <code>Filter</code> node remains.
+With partitions, the predicate becomes a <code>PartitionFilter</code> resolved from directory
+names before any file is read: only 1 of 17 files is scanned and the <code>Filter</code> node
+disappears. The gain is small here because each year is only about 6 MB, so file
+opening dominates. It grows with the data volume.</p>
+<p><img alt="O1 partition pruning" src="screenshots/part5_3a_partition_pruning.png" /></p>
+<p><strong>O2 Caching.</strong> A typical analysis session runs 4 aggregations (by year, risk,
+facility type, ZIP) on the same filtered Silver DataFrame:</p>
+<pre><code class="language-python">_, t_nc, _ = timed(lambda: analysis_session(base))                 # reads Delta every time
+cached = base.select(&quot;inspection_year&quot;, &quot;results&quot;, &quot;risk&quot;, &quot;violation_count&quot;, &quot;facility_type&quot;, &quot;zip&quot;).cache()
+cached.count()                                                     # materialise once
+_, t_c, _ = timed(lambda: analysis_session(cached))
+</code></pre>
+<pre><code>4-query session WITHOUT cache  best of 3: 2.508s
+cache fill (one-off)                    : 0.931s
+4-query session WITH cache     best of 3: 0.526s   speed-up 4.8x
+BEFORE: Location: PreparedDeltaFileIndex [.../silver_inspections]  PushedFilters: [In(outcome_group, [Fail,Pass])]
+AFTER:  +- InMemoryTableScan (1)
+        +- InMemoryRelation (2)        &lt;- the Delta scan now runs only once, when the cache is filled
+</code></pre>
+<p>The plan swaps the file scan for an <code>InMemoryTableScan</code> over the cached columns. Even
+including the one-off fill cost (0.93 s), the session takes 1.46 s instead of 2.51 s,
+and every further query benefits too. Caching pays off when a DataFrame is reused
+several times and fits in memory.</p>
+<p><img alt="O2 caching" src="screenshots/part5_3b_caching.png" /></p>
+<p><strong>O3 Broadcast join.</strong> The 968,398 violations (post-2018 codes) are joined with a
+64-row dimension of violation codes, with code groups 01–14 / 15–29 / 30+:</p>
+<pre><code class="language-python">spark.conf.set(&quot;spark.sql.autoBroadcastJoinThreshold&quot;, &quot;-1&quot;); spark.conf.set(&quot;spark.sql.adaptive.enabled&quot;, &quot;false&quot;)
+join_q = lambda d: viol.join(d, &quot;violation_no&quot;).groupBy(&quot;category&quot;, &quot;outcome_group&quot;).count()
+timed(lambda: join_q(dim).collect())              # BEFORE: sort-merge join
+timed(lambda: join_q(F.broadcast(dim)).collect()) # AFTER: broadcast hint
+</code></pre>
+<pre><code>sort-merge join (broadcast disabled) best of 3: 1.032s
+broadcast hash join (hint)           best of 3: 0.786s   speed-up 1.3x
+
+BEFORE                                            AFTER
+* SortMergeJoin Inner (12)                        * BroadcastHashJoin Inner BuildRight (9)
+:- * Sort (6)                                     :- * Project (4)
+:  +- Exchange (5) hashpartitioning(violation_no) :  +- * Filter (3) +- Scan parquet (1)   &lt;- no shuffle, no sort
+:     +- ... Scan parquet (1)                     +- BroadcastExchange (8)
++- * Sort (11)                                       +- ... Scan ExistingRDD (5)   (64 rows sent to every task)
+   +- Exchange (10) hashpartitioning(violation_no)
+      +- ... Scan ExistingRDD (7)
+</code></pre>
+<p>A sort-merge join must shuffle (<code>Exchange</code>) and sort <strong>both</strong> sides by <code>violation_no</code>,
+which means moving and sorting about 1 million rows. With the broadcast hint, the
+64-row table is sent once to every task (<code>BroadcastExchange</code>) and the large side is
+joined in place: one shuffle and two sorts fewer. Normally Spark does this
+automatically for tables under <code>autoBroadcastJoinThreshold</code> (10 MB), which is why the
+baseline had to switch it off.</p>
+<p><img alt="O3 broadcast join" src="screenshots/part5_3c_broadcast_join.png" />
+<img alt="O3 SortMergeJoin plan" src="screenshots/part5_4_explain_O3_smj.png" />
+<img alt="O3 BroadcastHashJoin plan" src="screenshots/part5_4_explain_O3_bhj.png" /></p>
+<p><strong>O4 File compaction with Delta OPTIMIZE.</strong> The incremental MERGEs left the
+incremental Silver table with many small files:</p>
+<pre><code>files before OPTIMIZE: 70   removed=65 added=13   files after OPTIMIZE+VACUUM: 17
+query on 2023+ before: 0.439s   after: 0.374s   speed-up 1.2x
+</code></pre>
+<p><code>OPTIMIZE</code> removed 65 small files and wrote 13 compacted ones in their place.
+<code>VACUUM RETAIN 0 HOURS</code>, run for the demo only, then deleted the replaced files from
+disk, leaving 17 files (one per year partition). Queries now open fewer files and read
+fewer footers.</p>
+<p><img alt="O4 OPTIMIZE" src="screenshots/part5_3d_optimize.png" /></p>
+<h3>5.4 Why some speed-ups are small</h3>
+<p>The dataset is small for Spark: one year is about 6 MB, and the runs use local mode
+with 4 cores on a warm OS cache. Partition pruning and compaction mostly save
+file-open and metadata overhead, and the broadcast join saves one shuffle of about
+1 M narrow rows. Their benefit scales with data size, because scanned bytes and
+shuffle volume grow while the broadcast side stays small. Caching gave the largest
+gain, because it removed repeated Delta scans and decoding work across 4 queries.</p>
+<p><img alt="Part 5 summary — live run" src="screenshots/part5_run.png" /></p>
+<hr />
+<h2>6. Submission</h2>
+<ul>
+<li>Repository content: <code>src\</code> (code), <code>run_part.ps1</code> / <code>run_all.ps1</code> (run scripts),
+  <code>README.md</code> (run instructions), this report, <code>logs\</code> (complete outputs),
+  <code>results\</code> (metrics JSON and charts), <code>screenshots\</code>.</li>
+<li><code>.gitignore</code> excludes the downloaded dataset (<code>data/</code>, <code>*.csv</code>) and all generated
+  Parquet/Delta data.</li>
+</ul>
+<h3>Problems met and how they were handled</h3>
+<table>
+<thead>
+<tr>
+<th>problem</th>
+<th>resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v3 export link aborted after 154,101 rows (server "Internal error")</td>
+<td>used the classic export endpoint, which returned the complete 319,710 rows</td>
+</tr>
+<tr>
+<td>HDFS namenode can't load its fsimage</td>
+<td>Spark in local mode inside <code>spark-master</code> on the container filesystem; HDFS not modified</td>
+</tr>
+<tr>
+<td>Docker VM rebooted during jobs (Windows at its commit limit, 26.0/26.7 GB)</td>
+<td>stopped unrelated containers during the runs, freed RAM, driver memory 2 GB</td>
+</tr>
+<tr>
+<td>Q3 first returned different rows on CSV and Parquet</td>
+<td>tied counts under <code>LIMIT 10</code>; deterministic tie-breakers (<code>ORDER BY fails DESC, ym, zip</code>) fixed it</td>
+</tr>
+<tr>
+<td><code>SET NOT NULL</code> unsupported on an existing Delta column</td>
+<td>NOT NULL enforced as a CHECK constraint</td>
+</tr>
+<tr>
+<td>real data never breaks a hard DQ rule</td>
+<td>3 labelled test records injected to prove the quarantine path</td>
+</tr>
+</tbody>
+</table>
+<h2>Appendix — screenshot index</h2>
+<table>
+<thead>
+<tr>
+<th>part</th>
+<th>screenshots (<code>screenshots\</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>setup</td>
+<td><code>00_free_memory</code>, <code>01_setup_copy_dataset</code>, <code>99_restart_containers</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>part2_run</code>, <code>part2_1_schema_load</code>, <code>part2_2_parquet_codecs</code>, <code>part2_3_queries</code>, <code>part2_4_plans</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>part3_run</code>, <code>part3_1_bronze_append_schema_evolution</code>, <code>part3_2_silver_cleaning</code>, <code>part3_2b_silver_standardisation_violations</code>, <code>part3_3_gold</code>, <code>part3_4_data_quality</code>, <code>part3_5a_constraints</code>, <code>part3_5b_merge_quarantine</code>, <code>part3_5c_time_travel</code>, <code>part3_5d_history</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>part4_run</code>, <code>part4_1_kpis</code>, <code>part4_2a_outcomes_by_year_risk</code>, <code>part4_2b_outcomes_by_facility_zip</code>, <code>part4_3a_top_violations</code>, <code>part4_3b_violation_patterns</code>, <code>part4_4_findings</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>part5_run</code>, <code>part5_1_2_incremental_rerun</code>, <code>part5_3a_partition_pruning</code>, <code>part5_3b_caching</code>, <code>part5_3c_broadcast_join</code>, <code>part5_3d_optimize</code>, <code>part5_4_explain_O3_smj</code>, <code>part5_4_explain_O3_bhj</code></td>
+</tr>
+</tbody>
+</table></body></html>

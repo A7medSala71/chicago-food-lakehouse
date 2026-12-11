@@ -1,0 +1,55 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011705
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_5c_time_travel -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.5c' -Lines 26
+Process ID: 18128
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_5c_time_travel   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:17:05
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.5c' -Lines 26
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+== PART 3.5c  TIME TRAVEL on Silver
+==============================================================================
+Silver versionAsOf 0 : 318,493 rows
+Silver version 4    : 319,710 rows
+inspection 2609906 at v0:
++-------------+----------------------+-------+
+|inspection_id|dba_name              |results|
++-------------+----------------------+-------+
+|2609906      |ORIGINAL PANCAKE HOUSE|Fail   |
++-------------+----------------------+-------+
+
+inspection 2609906 now:
++-------------+----------------------+------------------+----------------------------------+
+|inspection_id|dba_name              |results           |correction_reason                 |
++-------------+----------------------+------------------+----------------------------------+
+|2609906      |ORIGINAL PANCAKE HOUSE|Pass w/ Conditions|re-inspection report attached late|
++-------------+----------------------+------------------+----------------------------------+
+
++--------------------+
+|rows_in_nov_dec_2026|
++--------------------+
+|                   0|
++--------------------+
+
+
+--- DESCRIBE HISTORY bronze_inspections ---
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:17:05
+**********************
+Windows PowerShell transcript end
+End time: 20261212011705
+**********************

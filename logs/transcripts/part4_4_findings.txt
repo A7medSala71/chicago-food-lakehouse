@@ -1,0 +1,40 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012043
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part4_4_findings -Command .\tools\show_section.ps1 -Log logs\part4.log -From 'PART 4.4' -Lines 12
+Process ID: 20888
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part4_4_findings   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:20:43
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part4.log -From 'PART 4.4' -Lines 12
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part4.log  (24,472 bytes, written 12/12/2026 1:19:58 AM)
+== PART 4.4  FINDINGS (numbers from the queries above)
+==============================================================================
+ * F1 The fail rate is stable (avg 22.1% in 2010-2017 vs 23.1% in 2019-2025), but 'Pass w/ Conditions' jumped from avg 10.7% (2010-2017) to a peak of 49.3% in 2019 and fell back to 14.2% in 2025; the jump coincides with the new violation code introduced in Jul 2018.
+ * F5 Low-risk establishments fail MORE often: Risk 3 (Low) fail rate 29.0% vs Risk 1 (High) 21.8%, although high-risk places get more violations per visit (3.73 vs 2.50).
+ * F2 Most cited violation since Jul 2018 is #55 (PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN), found in 53.7% of failed and 41.1% of passed inspections; the strongest failure signal is #59 (PREVIOUS PRIORITY FOUNDATION VIOLATION CORREC) with lift 28.74x.
+ * F3 Failed inspections carry 5.74 violations on average vs 3.57 overall; after a failure the next visit comes after a median of 7 days and 88.3% of them pass.
+ * F4 Location matters: among ZIPs with >= 1,000 inspections the fail rate ranges from 12.5% to 29.7%.
+[metrics saved -> /opt/lakehouse/out/part4_metrics.json]
+
+PART 4 DONE
+### Part 4 finished in 66s (exit 0). Log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part4.log
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:20:43
+**********************
+Windows PowerShell transcript end
+End time: 20261212012043
+**********************

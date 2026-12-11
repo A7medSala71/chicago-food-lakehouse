@@ -1,0 +1,69 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012512
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part5_4_explain_O3_smj -Command .\tools\show_section.ps1 -Log logs\part5.log -From 'O3 BEFORE - SortMergeJoin' -Lines 40
+Process ID: 16440
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part5_4_explain_O3_smj   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:25:12
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part5.log -From 'O3 BEFORE - SortMergeJoin' -Lines 40
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part5.log  (37,256 bytes, written 12/12/2026 1:24:25 AM)
+--- O3 BEFORE - SortMergeJoin ---
+== Physical Plan ==
+* HashAggregate (16)
++- Exchange (15)
+   +- * HashAggregate (14)
+      +- * Project (13)
+         +- * SortMergeJoin Inner (12)
+            :- * Sort (6)
+            :  +- Exchange (5)
+            :     +- * Project (4)
+            :        +- * Filter (3)
+            :           +- * ColumnarToRow (2)
+            :              +- Scan parquet  (1)
+            +- * Sort (11)
+               +- Exchange (10)
+                  +- * Project (9)
+                     +- * Filter (8)
+                        +- * Scan ExistingRDD (7)
+
+
+(1) Scan parquet
+Output [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Batched: true
+Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_no)]
+ReadSchema: struct<outcome_group:string,violation_no:int>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(3) Filter [codegen id : 1]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Condition : isnotnull(violation_no#29952)
+
+(4) Project [codegen id : 1]
+Output [2]: [outcome_group#29948, violation_no#29952]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(5) Exchange
+Input [2]: [outcome_group#29948, violation_no#29952]
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:25:12
+**********************
+Windows PowerShell transcript end
+End time: 20261212012512
+**********************

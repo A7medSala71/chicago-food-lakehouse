@@ -1,0 +1,63 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011717
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_3_gold -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.3' -Lines 34
+Process ID: 5888
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_3_gold   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:17:17
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.3' -Lines 34
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+== PART 3.3  GOLD tables (analytics-ready aggregates)
+==============================================================================
+silver_violations refreshed from final Silver: 985,593 rows
+gold/monthly_kpis             rows=    204  size=0.01 MB
+gold/outcomes_by_risk         rows=     33  size=0.00 MB
+gold/outcomes_by_facility     rows=    474  size=0.01 MB
+gold/outcomes_by_zip          rows=    141  size=0.00 MB
+gold/violation_frequency      rows=    110  size=0.01 MB
+gold/establishment_scorecard  rows= 49,468  size=1.12 MB
+
+--- gold/monthly_kpis (latest 12 months) ---
++---------------+----------------+-----------+----+-----------------+----+-------------+--------------+
+|inspection_year|inspection_month|inspections|pass|pass_w_conditions|fail|fail_rate_pct|avg_violations|
++---------------+----------------+-----------+----+-----------------+----+-------------+--------------+
+|           2026|              12|        268| 112|               30|  60|        29.70|          2.49|
+|           2026|              11|        949| 537|               82| 165|        21.05|          2.36|
+|           2026|              10|       1127| 627|              110| 234|        24.10|          2.56|
+|           2026|               9|       1329| 727|              155| 274|        23.70|          2.56|
+|           2026|               8|       1491| 773|              203| 274|        21.92|          2.83|
+|           2026|               7|       1276| 655|              166| 238|        22.47|          2.65|
+|           2026|               6|       1558| 825|              188| 279|        21.59|          2.81|
+|           2026|               5|       1622| 924|              190| 250|        18.33|          2.65|
+|           2026|               4|       1646| 905|              222| 292|        20.58|          2.93|
+|           2026|               3|       1365| 755|              167| 236|        20.38|          2.84|
+|           2026|               2|       1391| 765|              178| 241|        20.35|          2.81|
+|           2026|               1|       1340| 728|              170| 242|        21.23|          2.95|
++---------------+----------------+-----------+----+-----------------+----+-------------+--------------+
+only showing top 12 rows
+
+
+--- Delta table sizes ---
+  bronze_inspections          105.08 MB
+  silver_inspections          124.63 MB
+  silver_violations           147.24 MB
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:17:17
+**********************
+Windows PowerShell transcript end
+End time: 20261212011717
+**********************

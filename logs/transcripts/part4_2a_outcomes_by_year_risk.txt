@@ -1,0 +1,65 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012019
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part4_2a_outcomes_by_year_risk -Command .\tools\show_section.ps1 -Log logs\part4.log -From 'By year (Pass' -Lines 36
+Process ID: 16844
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part4_2a_outcomes_by_year_risk   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:20:19
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part4.log -From 'By year (Pass' -Lines 36
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part4.log  (24,472 bytes, written 12/12/2026 1:19:58 AM)
+--- By year (Pass / Pass w/ Conditions / Fail, fail rate) ---
++----+-----+-----------+----+-------------+-------------+
+|year| pass|pass_w_cond|fail|fail_rate_pct|cond_rate_pct|
++----+-----+-----------+----+-------------+-------------+
+|2010|11454|       1425|4503|        25.91|         8.20|
+|2011|11713|       1516|4355|        24.77|         8.62|
+|2012|10845|       1531|3642|        22.74|         9.56|
+|2013|11964|       1755|3349|        19.62|        10.28|
+|2014|12593|       2309|3719|        19.97|        12.40|
+|2015|12127|       2158|3607|        20.16|        12.06|
+|2016|12928|       2634|4298|        21.64|        13.26|
+|2017|12239|       2139|4121|        22.28|        11.56|
+|2018| 6371|       5160|3318|        22.35|        34.75|
+|2019| 4568|       7941|3612|        22.41|        49.26|
+|2020| 5736|       3929|2935|        23.29|        31.18|
+|2021| 6919|       3185|3035|        23.10|        24.24|
+|2022| 8229|       2503|3554|        24.88|        17.52|
+|2023| 9224|       2354|3835|        24.88|        15.27|
+|2024| 9908|       2606|3481|        21.76|        16.29|
+|2025|10388|       2286|3386|        21.08|        14.23|
+|2026| 8333|       1861|2785|        21.46|        14.34|
++----+-----+-----------+----+-------------+-------------+
+
+[chart saved -> /opt/lakehouse/out/charts/01_outcomes_by_year.png]
+
+--- By risk level ---
++---------------+-----------+--------+--------+--------+--------------+
+|risk           |inspections|pass_pct|cond_pct|fail_pct|avg_violations|
++---------------+-----------+--------+--------+--------+--------------+
+|All            |6          |16.67   |0.00    |83.33   |0.0           |
+|Risk 1 (High)  |208754     |60.54   |17.62   |21.84   |3.73          |
+|Risk 2 (Medium)|47781      |59.90   |17.59   |22.51   |3.31          |
+|Risk 3 (Low)   |17789      |59.17   |11.80   |29.04   |2.5           |
+|Unknown        |36         |38.89   |0.00    |61.11   |0.19          |
++---------------+-----------+--------+--------+--------+--------------+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:20:20
+**********************
+Windows PowerShell transcript end
+End time: 20261212012020
+**********************

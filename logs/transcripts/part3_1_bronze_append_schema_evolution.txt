@@ -1,0 +1,65 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011629
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_1_bronze_append_schema_evolution -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.1' -Lines 36
+Process ID: 5632
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_1_bronze_append_schema_evolution   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:16:30
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.1' -Lines 36
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+== PART 3.1  BRONZE  (Parquet -> Delta, ingestion metadata)
+==============================================================================
+Bronze v0 (initial load, inspection_date < 2026-11-01): 318,493 rows
+
+--- APPEND: late-arriving batch (inspection_date >= cutoff) ---
+Bronze v1 after APPEND: 319,710 rows (+1,217)
+
+--- SCHEMA EVOLUTION: corrections batch with a new column 'correction_reason' ---
+append WITHOUT mergeSchema rejected -> AnalysisException [_LEGACY_ERROR_TEMP_DELTA_0007] A schema mismatch detected when writing to the Delta table (Table ID: 0cfdf7b6-372d-45ce-a86f-b038b8f1c25d).
+append WITH mergeSchema=true accepted; Bronze columns now end with: ['_ingest_ts', '_batch_id', '_source_file', 'correction_reason']
+Bronze v2 rows: 319,715
+
+--- APPEND: 3 deliberately broken TEST records (to exercise the quarantine path) ---
+Bronze v3 rows: 319,718
++----------------+------+
+|       _batch_id| count|
++----------------+------+
+|     corrections|     5|
+|dq_test_injected|     3|
+|         initial|318493|
+| late_2026_11_12|  1217|
++----------------+------+
+
+
+==============================================================================
+== PART 3.2  SILVER  (clean, type, dedupe, parse violations, DQ split)
+==============================================================================
+Silver is built from Bronze versionAsOf=0 -> 318,493 rows
+rows in            : 318,493
+exact duplicates   : 0
+duplicate ids      : 0  (kept the latest ingested row)
+valid -> silver    : 318,493
+invalid -> quarantine: 0
+
+--- Silver schema ---
+root
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:16:30
+**********************
+Windows PowerShell transcript end
+End time: 20261212011630
+**********************

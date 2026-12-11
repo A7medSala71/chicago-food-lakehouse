@@ -1,0 +1,104 @@
+{
+  "incremental": [
+    {
+      "batch_id": "B1_2010_2022",
+      "run": "run 1",
+      "start_date": "2010-01-01",
+      "end_date": "2022-12-31",
+      "source_rows": 247654,
+      "mode": "initial load",
+      "inserted": 247654,
+      "updated": 0,
+      "bronze_total": 247654,
+      "silver_total": 247654,
+      "silver_distinct_ids": 247654,
+      "processed_at": "2026-12-11 23:22:06.741000"
+    },
+    {
+      "batch_id": "B4_2025_2026",
+      "run": "run 1",
+      "start_date": "2025-01-01",
+      "end_date": "2026-12-31",
+      "source_rows": 34567,
+      "mode": "merge",
+      "inserted": 34567,
+      "updated": 0,
+      "bronze_total": 319710,
+      "silver_total": 319710,
+      "silver_distinct_ids": 319710,
+      "processed_at": "2026-12-11 23:22:56.372000"
+    },
+    {
+      "batch_id": "B2_2023",
+      "run": "run 1",
+      "start_date": "2023-01-01",
+      "end_date": "2023-12-31",
+      "source_rows": 18261,
+      "mode": "merge",
+      "inserted": 18261,
+      "updated": 0,
+      "bronze_total": 265915,
+      "silver_total": 265915,
+      "silver_distinct_ids": 265915,
+      "processed_at": "2026-12-11 23:22:27.309000"
+    },
+    {
+      "batch_id": "B3_2024",
+      "run": "RERUN",
+      "start_date": "2024-01-01",
+      "end_date": "2024-12-31",
+      "source_rows": 19228,
+      "mode": "merge",
+      "inserted": 0,
+      "updated": 0,
+      "bronze_total": 319710,
+      "silver_total": 319710,
+      "silver_distinct_ids": 319710,
+      "processed_at": "2026-12-11 23:23:12.567000"
+    },
+    {
+      "batch_id": "B3_2024",
+      "run": "run 1",
+      "start_date": "2024-01-01",
+      "end_date": "2024-12-31",
+      "source_rows": 19228,
+      "mode": "merge",
+      "inserted": 19228,
+      "updated": 0,
+      "bronze_total": 285143,
+      "silver_total": 285143,
+      "silver_distinct_ids": 285143,
+      "processed_at": "2026-12-11 23:22:41.943000"
+    }
+  ],
+  "rerun_idempotent": true,
+  "plan_O1_before": "== Physical Plan ==\nAdaptiveSparkPlan (7)\n+- HashAggregate (6)\n   +- Exchange (5)\n      +- HashAggregate (4)\n         +- Project (3)\n            +- Filter (2)\n               +- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [3]: [facility_type#25730, results#25738, inspection_year#25743]\nBatched: true\nLocation: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/unpartitioned]\nPushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2025)]\nReadSchema: struct<facility_type:string,results:string,inspection_year:int>\n\n(2) Filter\nInput [3]: [facility_type#25730, results#25738, inspection_year#25743]\nCondition : (isnotnull(inspection_year#25743) AND (inspection_year#25743 = 2025))\n\n(3) Project\nOutput [2]: [facility_type#25730, results#25738]\nInput [3]: [facility_type#25730, results#25738, inspection_year#25743]\n\n(4) HashAggregate\nInput [2]: [facility_type#25730, results#25738]\nKeys [1]: [facility_type#25730]\nFunctions [2]: [partial_count(1), partial_sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [2]: [count#26011L, sum#26012L]\nResults [3]: [facility_type#25730, count#26013L, sum#26014L]\n\n(5) Exchange\nInput [3]: [facility_type#25730, count#26013L, sum#26014L]\nArguments: hashpartitioning(facility_type#25730, 16), ENSURE_REQUIREMENTS, [plan_id=6272]\n\n(6) HashAggregate\nInput [3]: [facility_type#25730, count#26013L, sum#26014L]\nKeys [1]: [facility_type#25730]\nFunctions [2]: [count(1), sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [2]: [count(1)#26004L, sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)#26006L]\nResults [3]: [facility_type#25730, count(1)#26004L AS n#26005L, sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)#26006L AS fails#26007L]\n\n(7) AdaptiveSparkPlan\nOutput [3]: [facility_type#25730, n#26005L, fails#26007L]\nArguments: isFinalPlan=false\n\n",
+  "plan_O1_after": "== Physical Plan ==\nAdaptiveSparkPlan (6)\n+- HashAggregate (5)\n   +- Exchange (4)\n      +- HashAggregate (3)\n         +- Project (2)\n            +- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [3]: [facility_type#25766, results#25774, inspection_year#25779]\nBatched: true\nLocation: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/snappy]\nPartitionFilters: [isnotnull(inspection_year#25779), (inspection_year#25779 = 2025)]\nReadSchema: struct<facility_type:string,results:string>\n\n(2) Project\nOutput [2]: [facility_type#25766, results#25774]\nInput [3]: [facility_type#25766, results#25774, inspection_year#25779]\n\n(3) HashAggregate\nInput [2]: [facility_type#25766, results#25774]\nKeys [1]: [facility_type#25766]\nFunctions [2]: [partial_count(1), partial_sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [2]: [count#26040L, sum#26041L]\nResults [3]: [facility_type#25766, count#26042L, sum#26043L]\n\n(4) Exchange\nInput [3]: [facility_type#25766, count#26042L, sum#26043L]\nArguments: hashpartitioning(facility_type#25766, 16), ENSURE_REQUIREMENTS, [plan_id=6287]\n\n(5) HashAggregate\nInput [3]: [facility_type#25766, count#26042L, sum#26043L]\nKeys [1]: [facility_type#25766]\nFunctions [2]: [count(1), sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)]\nAggregate Attributes [2]: [count(1)#26033L, sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)#26035L]\nResults [3]: [facility_type#25766, count(1)#26033L AS n#26034L, sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)#26035L AS fails#26036L]\n\n(6) AdaptiveSparkPlan\nOutput [3]: [facility_type#25766, n#26034L, fails#26036L]\nArguments: isFinalPlan=false\n\n",
+  "plan_O2_before": "== Physical Plan ==\nAdaptiveSparkPlan (7)\n+- HashAggregate (6)\n   +- Exchange (5)\n      +- HashAggregate (4)\n         +- Project (3)\n            +- Filter (2)\n               +- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [4]: [risk#26049, outcome_group#26060, violation_count#26062, inspection_year#26056]\nBatched: true\nLocation: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_inspections]\nPushedFilters: [In(outcome_group, [Fail,Pass])]\nReadSchema: struct<risk:string,outcome_group:string,violation_count:int>\n\n(2) Filter\nInput [4]: [risk#26049, outcome_group#26060, violation_count#26062, inspection_year#26056]\nCondition : outcome_group#26060 IN (Pass,Fail)\n\n(3) Project\nOutput [2]: [risk#26049, violation_count#26062]\nInput [4]: [risk#26049, outcome_group#26060, violation_count#26062, inspection_year#26056]\n\n(4) HashAggregate\nInput [2]: [risk#26049, violation_count#26062]\nKeys [1]: [risk#26049]\nFunctions [1]: [partial_avg(violation_count#26062)]\nAggregate Attributes [2]: [sum#29806, count#29807L]\nResults [3]: [risk#26049, sum#29808, count#29809L]\n\n(5) Exchange\nInput [3]: [risk#26049, sum#29808, count#29809L]\nArguments: hashpartitioning(risk#26049, 16), ENSURE_REQUIREMENTS, [plan_id=7895]\n\n(6) HashAggregate\nInput [3]: [risk#26049, sum#29808, count#29809L]\nKeys [1]: [risk#26049]\nFunctions [1]: [avg(violation_count#26062)]\nAggregate Attributes [1]: [avg(violation_count#26062)#29714]\nResults [2]: [risk#26049, avg(violation_count#26062)#29714 AS avg(violation_count)#29715]\n\n(7) AdaptiveSparkPlan\nOutput [2]: [risk#26049, avg(violation_count)#29715]\nArguments: isFinalPlan=false\n\n",
+  "plan_O2_after": "== Physical Plan ==\nAdaptiveSparkPlan (10)\n+- HashAggregate (9)\n   +- Exchange (8)\n      +- HashAggregate (7)\n         +- InMemoryTableScan (1)\n               +- InMemoryRelation (2)\n                     +- * Project (6)\n                        +- * Filter (5)\n                           +- * ColumnarToRow (4)\n                              +- Scan parquet  (3)\n\n\n(1) InMemoryTableScan\nOutput [2]: [risk#26049, violation_count#26062]\nArguments: [risk#26049, violation_count#26062]\n\n(2) InMemoryRelation\nArguments: [inspection_year#26056, results#26059, risk#26049, violation_count#26062, facility_type#26048, zip#26054], CachedRDDBuilder(org.apache.spark.sql.execution.columnar.DefaultCachedBatchSerializer@7d29b705,StorageLevel(disk, memory, deserialized, 1 replicas),*(1) Project [inspection_year#26056, results#26059, risk#26049, violation_count#26062, facility_type#26048, zip#26054]\n+- *(1) Filter outcome_group#26060 IN (Pass,Fail)\n   +- *(1) ColumnarToRow\n      +- FileScan parquet [facility_type#26048,risk#26049,zip#26054,results#26059,outcome_group#26060,violation_count#26062,inspection_year#26056] Batched: true, DataFilters: [outcome_group#26060 IN (Pass,Fail)], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/opt/lakehouse/data/delta/silver_inspections], PartitionFilters: [], PushedFilters: [In(outcome_group, [Fail,Pass])], ReadSchema: struct<facility_type:string,risk:string,zip:string,results:string,outcome_group:string,violation_...\n,None)\n\n(3) Scan parquet \nOutput [7]: [facility_type#26048, risk#26049, zip#26054, results#26059, outcome_group#26060, violation_count#26062, inspection_year#26056]\nBatched: true\nLocation: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_inspections]\nPushedFilters: [In(outcome_group, [Fail,Pass])]\nReadSchema: struct<facility_type:string,risk:string,zip:string,results:string,outcome_group:string,violation_count:int>\n\n(4) ColumnarToRow [codegen id : 1]\nInput [7]: [facility_type#26048, risk#26049, zip#26054, results#26059, outcome_group#26060, violation_count#26062, inspection_year#26056]\n\n(5) Filter [codegen id : 1]\nInput [7]: [facility_type#26048, risk#26049, zip#26054, results#26059, outcome_group#26060, violation_count#26062, inspection_year#26056]\nCondition : outcome_group#26060 IN (Pass,Fail)\n\n(6) Project [codegen id : 1]\nOutput [6]: [inspection_year#26056, results#26059, risk#26049, violation_count#26062, facility_type#26048, zip#26054]\nInput [7]: [facility_type#26048, risk#26049, zip#26054, results#26059, outcome_group#26060, violation_count#26062, inspection_year#26056]\n\n(7) HashAggregate\nInput [2]: [risk#26049, violation_count#26062]\nKeys [1]: [risk#26049]\nFunctions [1]: [partial_avg(violation_count#26062)]\nAggregate Attributes [2]: [sum#29910, count#29911L]\nResults [3]: [risk#26049, sum#29912, count#29913L]\n\n(8) Exchange\nInput [3]: [risk#26049, sum#29912, count#29913L]\nArguments: hashpartitioning(risk#26049, 16), ENSURE_REQUIREMENTS, [plan_id=7908]\n\n(9) HashAggregate\nInput [3]: [risk#26049, sum#29912, count#29913L]\nKeys [1]: [risk#26049]\nFunctions [1]: [avg(violation_count#26062)]\nAggregate Attributes [1]: [avg(violation_count#26062)#29816]\nResults [2]: [risk#26049, avg(violation_count#26062)#29816 AS avg(violation_count)#29817]\n\n(10) AdaptiveSparkPlan\nOutput [2]: [risk#26049, avg(violation_count)#29817]\nArguments: isFinalPlan=false\n\n",
+  "plan_O3_before": "== Physical Plan ==\n* HashAggregate (16)\n+- Exchange (15)\n   +- * HashAggregate (14)\n      +- * Project (13)\n         +- * SortMergeJoin Inner (12)\n            :- * Sort (6)\n            :  +- Exchange (5)\n            :     +- * Project (4)\n            :        +- * Filter (3)\n            :           +- * ColumnarToRow (2)\n            :              +- Scan parquet  (1)\n            +- * Sort (11)\n               +- Exchange (10)\n                  +- * Project (9)\n                     +- * Filter (8)\n                        +- * Scan ExistingRDD (7)\n\n\n(1) Scan parquet \nOutput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\nBatched: true\nLocation: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]\nPushedFilters: [IsNotNull(violation_no)]\nReadSchema: struct<outcome_group:string,violation_no:int>\n\n(2) ColumnarToRow [codegen id : 1]\nInput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\n\n(3) Filter [codegen id : 1]\nInput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\nCondition : isnotnull(violation_no#29952)\n\n(4) Project [codegen id : 1]\nOutput [2]: [outcome_group#29948, violation_no#29952]\nInput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\n\n(5) Exchange\nInput [2]: [outcome_group#29948, violation_no#29952]\nArguments: hashpartitioning(violation_no#29952, 16), ENSURE_REQUIREMENTS, [plan_id=8659]\n\n(6) Sort [codegen id : 2]\nInput [2]: [outcome_group#29948, violation_no#29952]\nArguments: [violation_no#29952 ASC NULLS FIRST], false, 0\n\n(7) Scan ExistingRDD [codegen id : 3]\nOutput [3]: [violation_no#30359, code_desc#30360, category#30361]\nArguments: [violation_no#30359, code_desc#30360, category#30361], MapPartitionsRDD[1073] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(8) Filter [codegen id : 3]\nInput [3]: [violation_no#30359, code_desc#30360, category#30361]\nCondition : isnotnull(violation_no#30359)\n\n(9) Project [codegen id : 3]\nOutput [2]: [violation_no#30359, category#30361]\nInput [3]: [violation_no#30359, code_desc#30360, category#30361]\n\n(10) Exchange\nInput [2]: [violation_no#30359, category#30361]\nArguments: hashpartitioning(violation_no#30359, 16), ENSURE_REQUIREMENTS, [plan_id=8665]\n\n(11) Sort [codegen id : 4]\nInput [2]: [violation_no#30359, category#30361]\nArguments: [violation_no#30359 ASC NULLS FIRST], false, 0\n\n(12) SortMergeJoin [codegen id : 5]\nLeft keys [1]: [violation_no#29952]\nRight keys [1]: [violation_no#30359]\nJoin type: Inner\nJoin condition: None\n\n(13) Project [codegen id : 5]\nOutput [2]: [outcome_group#29948, category#30361]\nInput [4]: [outcome_group#29948, violation_no#29952, violation_no#30359, category#30361]\n\n(14) HashAggregate [codegen id : 5]\nInput [2]: [outcome_group#29948, category#30361]\nKeys [2]: [category#30361, outcome_group#29948]\nFunctions [1]: [partial_count(1)]\nAggregate Attributes [1]: [count#30904L]\nResults [3]: [category#30361, outcome_group#29948, count#30905L]\n\n(15) Exchange\nInput [3]: [category#30361, outcome_group#29948, count#30905L]\nArguments: hashpartitioning(category#30361, outcome_group#29948, 16), ENSURE_REQUIREMENTS, [plan_id=8674]\n\n(16) HashAggregate [codegen id : 6]\nInput [3]: [category#30361, outcome_group#29948, count#30905L]\nKeys [2]: [category#30361, outcome_group#29948]\nFunctions [1]: [count(1)]\nAggregate Attributes [1]: [count(1)#30822L]\nResults [3]: [category#30361, outcome_group#29948, count(1)#30822L AS count#30823L]\n\n",
+  "plan_O3_after": "== Physical Plan ==\n* HashAggregate (13)\n+- Exchange (12)\n   +- * HashAggregate (11)\n      +- * Project (10)\n         +- * BroadcastHashJoin Inner BuildRight (9)\n            :- * Project (4)\n            :  +- * Filter (3)\n            :     +- * ColumnarToRow (2)\n            :        +- Scan parquet  (1)\n            +- BroadcastExchange (8)\n               +- * Project (7)\n                  +- * Filter (6)\n                     +- * Scan ExistingRDD (5)\n\n\n(1) Scan parquet \nOutput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\nBatched: true\nLocation: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]\nPushedFilters: [IsNotNull(violation_no)]\nReadSchema: struct<outcome_group:string,violation_no:int>\n\n(2) ColumnarToRow [codegen id : 2]\nInput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\n\n(3) Filter [codegen id : 2]\nInput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\nCondition : isnotnull(violation_no#29952)\n\n(4) Project [codegen id : 2]\nOutput [2]: [outcome_group#29948, violation_no#29952]\nInput [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]\n\n(5) Scan ExistingRDD [codegen id : 1]\nOutput [3]: [violation_no#30359, code_desc#30360, category#30361]\nArguments: [violation_no#30359, code_desc#30360, category#30361], MapPartitionsRDD[1073] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(6) Filter [codegen id : 1]\nInput [3]: [violation_no#30359, code_desc#30360, category#30361]\nCondition : isnotnull(violation_no#30359)\n\n(7) Project [codegen id : 1]\nOutput [2]: [violation_no#30359, category#30361]\nInput [3]: [violation_no#30359, code_desc#30360, category#30361]\n\n(8) BroadcastExchange\nInput [2]: [violation_no#30359, category#30361]\nArguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=9081]\n\n(9) BroadcastHashJoin [codegen id : 2]\nLeft keys [1]: [violation_no#29952]\nRight keys [1]: [violation_no#30359]\nJoin type: Inner\nJoin condition: None\n\n(10) Project [codegen id : 2]\nOutput [2]: [outcome_group#29948, category#30361]\nInput [4]: [outcome_group#29948, violation_no#29952, violation_no#30359, category#30361]\n\n(11) HashAggregate [codegen id : 2]\nInput [2]: [outcome_group#29948, category#30361]\nKeys [2]: [category#30361, outcome_group#29948]\nFunctions [1]: [partial_count(1)]\nAggregate Attributes [1]: [count#31344L]\nResults [3]: [category#30361, outcome_group#29948, count#31345L]\n\n(12) Exchange\nInput [3]: [category#30361, outcome_group#29948, count#31345L]\nArguments: hashpartitioning(category#30361, outcome_group#29948, 16), ENSURE_REQUIREMENTS, [plan_id=9087]\n\n(13) HashAggregate [codegen id : 3]\nInput [3]: [category#30361, outcome_group#29948, count#31345L]\nKeys [2]: [category#30361, outcome_group#29948]\nFunctions [1]: [count(1)]\nAggregate Attributes [1]: [count(1)#31262L]\nResults [3]: [category#30361, outcome_group#29948, count(1)#31262L AS count#31263L]\n\n",
+  "optimizations": [
+    {
+      "technique": "O1 partition pruning",
+      "before_s": 0.176,
+      "after_s": 0.144
+    },
+    {
+      "technique": "O2 caching (4-query session)",
+      "before_s": 2.508,
+      "after_s": 0.526
+    },
+    {
+      "technique": "O3 broadcast join",
+      "before_s": 1.032,
+      "after_s": 0.786
+    },
+    {
+      "technique": "O4 OPTIMIZE compaction",
+      "before_s": 0.439,
+      "after_s": 0.374
+    }
+  ],
+  "generated_at": "2026-12-11T23:24:24.426404Z"
+}

@@ -1,0 +1,37 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212004630
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name 00_free_memory -Command docker stop (Get-Content logs\stopped_containers.txt) | Out-Null; docker ps --format 'table {{.Names}}\t{{.Status}}'; (Get-Item data\raw\Food_Inspections.csv) | Format-Table Name,Length,LastWriteTime
+Process ID: 29804
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ 00_free_memory   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 00:46:31
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> docker stop (Get-Content logs\stopped_containers.txt) | Out-Null; docker ps --format 'table {{.Names}}\t{{.Status}}'; (Get-Item data\raw\Food_Inspections.csv) | Format-Table Name,Length,LastWriteTime
+====================================================================================================================================================
+NAMES            STATUS
+spark-worker-1   Up 2 minutes
+spark-master     Up 2 minutes
+
+Name                    Length LastWriteTime
+----                    ------ -------------
+Food_Inspections.csv 350418525 12/12/2026 12:46:02 AM
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 00:46:38
+**********************
+Windows PowerShell transcript end
+End time: 20261212004638
+**********************

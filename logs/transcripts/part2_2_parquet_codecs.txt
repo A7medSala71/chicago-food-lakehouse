@@ -1,0 +1,67 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212005930
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part2_2_parquet_codecs -Command .\tools\show_section.ps1 -Log logs\part2.log -From 'PART 2.2' -Lines 38
+Process ID: 20848
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part2_2_parquet_codecs   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 00:59:30
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part2.log -From 'PART 2.2' -Lines 38
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part2.log  (25,088 bytes, written 12/12/2026 12:59:16 AM)
+== PART 2.2  Convert to Parquet partitioned by inspection_year (+ codec test)
+==============================================================================
+snappy        size=   104.95 MB  files= 17  write=  7.51s  scan-query= 0.896s  CSV/Parquet= 3.18x
+gzip          size=    61.47 MB  files= 17  write=  8.97s  scan-query= 0.941s  CSV/Parquet= 5.44x
+zstd          size=    56.92 MB  files= 17  write=  4.41s  scan-query= 0.762s  CSV/Parquet= 5.87x
+uncompressed  size=   280.88 MB  files= 17  write=  4.21s  scan-query= 0.748s  CSV/Parquet= 1.19x
++------------+---------+-----+-------+-------+------------+
+|       codec|    bytes|files|write_s|query_s|ratio_vs_csv|
++------------+---------+-----+-------+-------+------------+
+|      snappy|110053089|   17|   7.51|  0.896|        3.18|
+|        gzip| 64460685|   17|   8.97|  0.941|        5.44|
+|        zstd| 59689002|   17|   4.41|  0.762|        5.87|
+|uncompressed|294518807|   17|   4.21|  0.748|        1.19|
++------------+---------+-----+-------+-------+------------+
+
+
+--- Partition directories (snappy copy) ---
+  inspection_year=2010      6.27 MB
+  inspection_year=2011      6.89 MB
+  inspection_year=2012      5.93 MB
+  inspection_year=2013      5.79 MB
+  inspection_year=2014      6.63 MB
+  inspection_year=2015      6.51 MB
+  inspection_year=2016      7.31 MB
+  inspection_year=2017      6.78 MB
+  inspection_year=2018      6.52 MB
+  inspection_year=2019      7.95 MB
+  inspection_year=2020      5.04 MB
+  inspection_year=2021      5.02 MB
+  inspection_year=2022      5.26 MB
+  inspection_year=2023      6.15 MB
+  inspection_year=2024      6.28 MB
+  inspection_year=2025      5.95 MB
+  inspection_year=2026      4.68 MB
+
+==============================================================================
+== PART 2.3/2.4  Three equivalent queries: CSV vs Parquet (snappy)
+==============================================================================
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 00:59:30
+**********************
+Windows PowerShell transcript end
+End time: 20261212005930
+**********************

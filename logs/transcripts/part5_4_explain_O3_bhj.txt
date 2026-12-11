@@ -1,0 +1,69 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012517
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part5_4_explain_O3_bhj -Command .\tools\show_section.ps1 -Log logs\part5.log -From 'O3 AFTER - BroadcastHashJoin' -Lines 40
+Process ID: 18880
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part5_4_explain_O3_bhj   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:25:18
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part5.log -From 'O3 AFTER - BroadcastHashJoin' -Lines 40
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part5.log  (37,256 bytes, written 12/12/2026 1:24:25 AM)
+--- O3 AFTER - BroadcastHashJoin ---
+== Physical Plan ==
+* HashAggregate (13)
++- Exchange (12)
+   +- * HashAggregate (11)
+      +- * Project (10)
+         +- * BroadcastHashJoin Inner BuildRight (9)
+            :- * Project (4)
+            :  +- * Filter (3)
+            :     +- * ColumnarToRow (2)
+            :        +- Scan parquet  (1)
+            +- BroadcastExchange (8)
+               +- * Project (7)
+                  +- * Filter (6)
+                     +- * Scan ExistingRDD (5)
+
+
+(1) Scan parquet
+Output [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Batched: true
+Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_no)]
+ReadSchema: struct<outcome_group:string,violation_no:int>
+
+(2) ColumnarToRow [codegen id : 2]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(3) Filter [codegen id : 2]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Condition : isnotnull(violation_no#29952)
+
+(4) Project [codegen id : 2]
+Output [2]: [outcome_group#29948, violation_no#29952]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(5) Scan ExistingRDD [codegen id : 1]
+Output [3]: [violation_no#30359, code_desc#30360, category#30361]
+Arguments: [violation_no#30359, code_desc#30360, category#30361], MapPartitionsRDD[1073] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)
+
+(6) Filter [codegen id : 1]
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:25:18
+**********************
+Windows PowerShell transcript end
+End time: 20261212012518
+**********************

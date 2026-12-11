@@ -1,0 +1,49 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012712
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name 99_restart_containers -Command docker start (Get-Content logs\stopped_containers.txt) | Out-Null; docker ps --format 'table {{.Names}}\t{{.Status}}'
+Process ID: 268
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ 99_restart_containers   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:27:12
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> docker start (Get-Content logs\stopped_containers.txt) | Out-Null; docker ps --format 'table {{.Names}}\t{{.Status}}'
+====================================================================================================================================================
+NAMES                STATUS
+historyserver        Up 8 seconds (health: starting)
+nodemanager1         Up 7 seconds (health: starting)
+resourcemanager      Up 7 seconds (health: starting)
+namenode             Up 7 seconds (health: starting)
+spark-worker-1       Up 38 minutes
+spark-master         Up 38 minutes
+nodemanager3         Up 6 seconds (health: starting)
+nodemanager2         Up 6 seconds (health: starting)
+datanode1            Up 6 seconds (health: starting)
+datanode2            Up 5 seconds (health: starting)
+datanode3            Up 5 seconds (health: starting)
+lab5-worker          Up 5 seconds
+lab5-worker2         Up 4 seconds
+lab5-control-plane   Up 4 seconds
+course-frontend      Up 3 seconds
+course-backend       Up 3 seconds
+course-adminer       Up 2 seconds
+course-cache         Up 1 second (health: starting)
+lab4-backend         Up 1 second
+lab4-database        Up Less than a second (health: starting)
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:27:21
+**********************
+Windows PowerShell transcript end
+End time: 20261212012721
+**********************

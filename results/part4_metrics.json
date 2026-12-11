@@ -1,0 +1,158 @@
+{
+  "kpis": {
+    "K1 Fail rate (Fail / conclusive inspections)": "22.43 %",
+    "K2 Clean pass rate (Pass without conditions)": "60.34 %",
+    "K3 Avg violations per conclusive inspection": "3.57",
+    "K3b Avg violations per FAILED inspection": "5.74",
+    "K4 Re-inspection pass rate": "90.23 %",
+    "K5 Establishments with >= 2 failures": "26.74 %",
+    "K6 Median days from a failure to next inspection": "7 days",
+    "K6b Next inspection after a failure is a pass": "88.28 %"
+  },
+  "findings": [
+    "F1 The fail rate is stable (avg 22.1% in 2010-2017 vs 23.1% in 2019-2025), but 'Pass w/ Conditions' jumped from avg 10.7% (2010-2017) to a peak of 49.3% in 2019 and fell back to 14.2% in 2025; the jump coincides with the new violation code introduced in Jul 2018.",
+    "F5 Low-risk establishments fail MORE often: Risk 3 (Low) fail rate 29.0% vs Risk 1 (High) 21.8%, although high-risk places get more violations per visit (3.73 vs 2.50).",
+    "F2 Most cited violation since Jul 2018 is #55 (PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN), found in 53.7% of failed and 41.1% of passed inspections; the strongest failure signal is #59 (PREVIOUS PRIORITY FOUNDATION VIOLATION CORREC) with lift 28.74x.",
+    "F3 Failed inspections carry 5.74 violations on average vs 3.57 overall; after a failure the next visit comes after a median of 7 days and 88.3% of them pass.",
+    "F4 Location matters: among ZIPs with >= 1,000 inspections the fail rate ranges from 12.5% to 29.7%."
+  ],
+  "by_year": [
+    {
+      "year": 2010,
+      "pass": 11454,
+      "pass_w_cond": 1425,
+      "fail": 4503,
+      "fail_rate_pct": 25.91,
+      "cond_rate_pct": 8.2
+    },
+    {
+      "year": 2011,
+      "pass": 11713,
+      "pass_w_cond": 1516,
+      "fail": 4355,
+      "fail_rate_pct": 24.77,
+      "cond_rate_pct": 8.62
+    },
+    {
+      "year": 2012,
+      "pass": 10845,
+      "pass_w_cond": 1531,
+      "fail": 3642,
+      "fail_rate_pct": 22.74,
+      "cond_rate_pct": 9.56
+    },
+    {
+      "year": 2013,
+      "pass": 11964,
+      "pass_w_cond": 1755,
+      "fail": 3349,
+      "fail_rate_pct": 19.62,
+      "cond_rate_pct": 10.28
+    },
+    {
+      "year": 2014,
+      "pass": 12593,
+      "pass_w_cond": 2309,
+      "fail": 3719,
+      "fail_rate_pct": 19.97,
+      "cond_rate_pct": 12.4
+    },
+    {
+      "year": 2015,
+      "pass": 12127,
+      "pass_w_cond": 2158,
+      "fail": 3607,
+      "fail_rate_pct": 20.16,
+      "cond_rate_pct": 12.06
+    },
+    {
+      "year": 2016,
+      "pass": 12928,
+      "pass_w_cond": 2634,
+      "fail": 4298,
+      "fail_rate_pct": 21.64,
+      "cond_rate_pct": 13.26
+    },
+    {
+      "year": 2017,
+      "pass": 12239,
+      "pass_w_cond": 2139,
+      "fail": 4121,
+      "fail_rate_pct": 22.28,
+      "cond_rate_pct": 11.56
+    },
+    {
+      "year": 2018,
+      "pass": 6371,
+      "pass_w_cond": 5160,
+      "fail": 3318,
+      "fail_rate_pct": 22.35,
+      "cond_rate_pct": 34.75
+    },
+    {
+      "year": 2019,
+      "pass": 4568,
+      "pass_w_cond": 7941,
+      "fail": 3612,
+      "fail_rate_pct": 22.41,
+      "cond_rate_pct": 49.26
+    },
+    {
+      "year": 2020,
+      "pass": 5736,
+      "pass_w_cond": 3929,
+      "fail": 2935,
+      "fail_rate_pct": 23.29,
+      "cond_rate_pct": 31.18
+    },
+    {
+      "year": 2021,
+      "pass": 6919,
+      "pass_w_cond": 3185,
+      "fail": 3035,
+      "fail_rate_pct": 23.1,
+      "cond_rate_pct": 24.24
+    },
+    {
+      "year": 2022,
+      "pass": 8229,
+      "pass_w_cond": 2503,
+      "fail": 3554,
+      "fail_rate_pct": 24.88,
+      "cond_rate_pct": 17.52
+    },
+    {
+      "year": 2023,
+      "pass": 9224,
+      "pass_w_cond": 2354,
+      "fail": 3835,
+      "fail_rate_pct": 24.88,
+      "cond_rate_pct": 15.27
+    },
+    {
+      "year": 2024,
+      "pass": 9908,
+      "pass_w_cond": 2606,
+      "fail": 3481,
+      "fail_rate_pct": 21.76,
+      "cond_rate_pct": 16.29
+    },
+    {
+      "year": 2025,
+      "pass": 10388,
+      "pass_w_cond": 2286,
+      "fail": 3386,
+      "fail_rate_pct": 21.08,
+      "cond_rate_pct": 14.23
+    },
+    {
+      "year": 2026,
+      "pass": 8333,
+      "pass_w_cond": 1861,
+      "fail": 2785,
+      "fail_rate_pct": 21.46,
+      "cond_rate_pct": 14.34
+    }
+  ],
+  "generated_at": "2026-12-11T23:19:57.492730Z"
+}

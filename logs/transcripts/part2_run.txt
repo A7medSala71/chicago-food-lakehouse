@@ -1,0 +1,331 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212005800
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part2_run -Command .\run_part.ps1 2
+Process ID: 6684
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part2_run   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 00:58:00
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\run_part.ps1 2
+====================================================================================================================================================
+
+Successfully copied 60.3kB (transferred 66kB) to spark-master:/opt/lakehouse/src/
+### Part 2  |  host=DESKTOP-7M98NIJ  user=pc  started=2026-12-12 00:58:01
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+
+==============================================================================
+== PART 2.1  Load CSV with an explicit schema
+==============================================================================
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_no: string (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_date: date (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+
+rows read from CSV : 319,710
+inspection_date    : 2010-01-04 -> 2026-12-09
+CSV file size      : 334.19 MB
+rows with NULL inspection_id (malformed lines in the export): 0
++----+-----+
+|year|count|
++----+-----+
+|2010|18068|
+|2011|18747|
+|2012|18866|
+|2013|20947|
+|2014|21540|
+|2015|20911|
+|2016|22818|
+|2017|21587|
+|2018|17191|
+|2019|19052|
+|2020|15123|
+|2021|15868|
+|2022|16936|
+|2023|18261|
+|2024|19228|
+|2025|19205|
+|2026|15362|
++----+-----+
+
+
+==============================================================================
+== PART 2.2  Convert to Parquet partitioned by inspection_year (+ codec test)
+==============================================================================
+snappy        size=   104.95 MB  files= 17  write=  7.51s  scan-query= 0.896s  CSV/Parquet= 3.18x
+gzip          size=    61.47 MB  files= 17  write=  8.97s  scan-query= 0.941s  CSV/Parquet= 5.44x
+zstd          size=    56.92 MB  files= 17  write=  4.41s  scan-query= 0.762s  CSV/Parquet= 5.87x
+uncompressed  size=   280.88 MB  files= 17  write=  4.21s  scan-query= 0.748s  CSV/Parquet= 1.19x
++------------+---------+-----+-------+-------+------------+
+|       codec|    bytes|files|write_s|query_s|ratio_vs_csv|
++------------+---------+-----+-------+-------+------------+
+|      snappy|110053089|   17|   7.51|  0.896|        3.18|
+|        gzip| 64460685|   17|   8.97|  0.941|        5.44|
+|        zstd| 59689002|   17|   4.41|  0.762|        5.87|
+|uncompressed|294518807|   17|   4.21|  0.748|        1.19|
++------------+---------+-----+-------+-------+------------+
+
+
+--- Partition directories (snappy copy) ---
+  inspection_year=2010      6.27 MB
+  inspection_year=2011      6.89 MB
+  inspection_year=2012      5.93 MB
+  inspection_year=2013      5.79 MB
+  inspection_year=2014      6.63 MB
+  inspection_year=2015      6.51 MB
+  inspection_year=2016      7.31 MB
+  inspection_year=2017      6.78 MB
+  inspection_year=2018      6.52 MB
+  inspection_year=2019      7.95 MB
+  inspection_year=2020      5.04 MB
+  inspection_year=2021      5.02 MB
+  inspection_year=2022      5.26 MB
+  inspection_year=2023      6.15 MB
+  inspection_year=2024      6.28 MB
+  inspection_year=2025      5.95 MB
+  inspection_year=2026      4.68 MB
+
+==============================================================================
+== PART 2.3/2.4  Three equivalent queries: CSV vs Parquet (snappy)
+==============================================================================
+
+--- Q1 results distribution (full scan, 1 column) ---
++--------------------+------+
+|results             |n     |
++--------------------+------+
+|Pass                |165539|
+|Fail                |61540 |
+|Pass w/ Conditions  |47287 |
+|Out of Business     |26109 |
+|No Entry            |14456 |
+|Not Ready           |4683  |
+|Business Not Located|96    |
++--------------------+------+
+
+CSV     best of 3:   0.933s   runs=[1.458, 0.984, 0.933]
+Parquet best of 3:   0.232s   runs=[0.351, 0.268, 0.232]
+speed-up:   4.0x    identical results: True
+
+--- Q2 fail rate by facility type in 2023 (filter on year) ---
++-------------------------------+-----------+--------+
+|facility_type                  |inspections|fail_pct|
++-------------------------------+-----------+--------+
+|Liquor                         |58         |36.21   |
+|Daycare (2 - 6 Years)          |149        |29.53   |
+|School                         |1209       |27.63   |
+|Long Term Care                 |186        |26.88   |
+|Daycare Above and Under 2 Years|313        |24.28   |
+|Grocery Store                  |1771       |23.09   |
+|Bakery                         |239        |23.01   |
+|Hospital                       |82         |21.95   |
+|Restaurant                     |12668      |20.2    |
+|Golden Diner                   |61         |18.03   |
++-------------------------------+-----------+--------+
+
+CSV     best of 3:   1.040s   runs=[1.557, 1.041, 1.04]
+Parquet best of 3:   0.175s   runs=[0.299, 0.192, 0.175]
+speed-up:   5.9x    identical results: True
+
+--- Q3 monthly high-risk failures 2024-2025 by zip (filter + 2-level group) ---
++-------+-----+-----+
+|ym     |zip  |fails|
++-------+-----+-----+
+|2024-05|60616|29   |
+|2024-03|60617|24   |
+|2025-10|60622|24   |
+|2024-01|60617|23   |
+|2024-03|60616|22   |
+|2024-10|60654|21   |
+|2025-05|60634|21   |
+|2024-04|60616|20   |
+|2024-04|60617|20   |
+|2025-07|60622|20   |
++-------+-----+-----+
+
+CSV     best of 3:   1.065s   runs=[1.458, 1.065, 1.108]
+Parquet best of 3:   0.193s   runs=[0.357, 0.199, 0.193]
+speed-up:   5.5x    identical results: True
+
+==============================================================================
+== PART 2.4  Query plans for Q2 (explain formatted)
+==============================================================================
+
+--- Q2 on CSV ---
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- TakeOrderedAndProject (8)
+   +- Filter (7)
+      +- HashAggregate (6)
+         +- Exchange (5)
+            +- HashAggregate (4)
+               +- Project (3)
+                  +- Filter (2)
+                     +- Scan csv  (1)
+
+
+(1) Scan csv
+Output [3]: [facility_type#4, inspection_date#10, results#12]
+Batched: false
+Location: InMemoryFileIndex [file:/opt/lakehouse/data/raw/Food_Inspections.csv]
+PushedFilters: [IsNotNull(inspection_date)]
+ReadSchema: struct<facility_type:string,inspection_date:date,results:string>
+
+(2) Filter
+Input [3]: [facility_type#4, inspection_date#10, results#12]
+Condition : (isnotnull(inspection_date#10) AND (year(inspection_date#10) = 2023))
+
+(3) Project
+Output [2]: [facility_type#4, results#12]
+Input [3]: [facility_type#4, inspection_date#10, results#12]
+
+(4) HashAggregate
+Input [2]: [facility_type#4, results#12]
+Keys [1]: [facility_type#4]
+Functions [2]: [partial_count(1), partial_avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [3]: [count#1251L, sum#1252, count#1253L]
+Results [4]: [facility_type#4, count#1254L, sum#1255, count#1256L]
+
+(5) Exchange
+Input [4]: [facility_type#4, count#1254L, sum#1255, count#1256L]
+Arguments: hashpartitioning(facility_type#4, 16), ENSURE_REQUIREMENTS, [plan_id=2550]
+
+(6) HashAggregate
+Input [4]: [facility_type#4, count#1254L, sum#1255, count#1256L]
+Keys [1]: [facility_type#4]
+Functions [2]: [count(1), avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [2]: [count(1)#1245L, avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)#1247]
+Results [3]: [facility_type#4, count(1)#1245L AS inspections#1243L, round((avg(CASE WHEN (results#12 = Fail) THEN 1 ELSE 0 END)#1247 * 100.0), 2) AS fail_pct#1244]
+
+(7) Filter
+Input [3]: [facility_type#4, inspections#1243L, fail_pct#1244]
+Condition : (inspections#1243L >= 50)
+
+(8) TakeOrderedAndProject
+Input [3]: [facility_type#4, inspections#1243L, fail_pct#1244]
+Arguments: 10, [fail_pct#1244 DESC NULLS LAST, facility_type#4 ASC NULLS FIRST], [facility_type#4, inspections#1243L, fail_pct#1244]
+
+(9) AdaptiveSparkPlan
+Output [3]: [facility_type#4, inspections#1243L, fail_pct#1244]
+Arguments: isFinalPlan=false
+
+
+
+--- Q2 on Parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- TakeOrderedAndProject (7)
+   +- Filter (6)
+      +- HashAggregate (5)
+         +- Exchange (4)
+            +- HashAggregate (3)
+               +- Project (2)
+                  +- Scan parquet  (1)
+
+
+(1) Scan parquet
+Output [3]: [facility_type#921, results#929, inspection_year#934]
+Batched: true
+Location: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/snappy]
+PartitionFilters: [isnotnull(inspection_year#934), (inspection_year#934 = 2023)]
+ReadSchema: struct<facility_type:string,results:string>
+
+(2) Project
+Output [2]: [facility_type#921, results#929]
+Input [3]: [facility_type#921, results#929, inspection_year#934]
+
+(3) HashAggregate
+Input [2]: [facility_type#921, results#929]
+Keys [1]: [facility_type#921]
+Functions [2]: [partial_count(1), partial_avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [3]: [count#1265L, sum#1266, count#1267L]
+Results [4]: [facility_type#921, count#1268L, sum#1269, count#1270L]
+
+(4) Exchange
+Input [4]: [facility_type#921, count#1268L, sum#1269, count#1270L]
+Arguments: hashpartitioning(facility_type#921, 16), ENSURE_REQUIREMENTS, [plan_id=2574]
+
+(5) HashAggregate
+Input [4]: [facility_type#921, count#1268L, sum#1269, count#1270L]
+Keys [1]: [facility_type#921]
+Functions [2]: [count(1), avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [2]: [count(1)#1259L, avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)#1260]
+Results [3]: [facility_type#921, count(1)#1259L AS inspections#1257L, round((avg(CASE WHEN (results#929 = Fail) THEN 1 ELSE 0 END)#1260 * 100.0), 2) AS fail_pct#1258]
+
+(6) Filter
+Input [3]: [facility_type#921, inspections#1257L, fail_pct#1258]
+Condition : (inspections#1257L >= 50)
+
+(7) TakeOrderedAndProject
+Input [3]: [facility_type#921, inspections#1257L, fail_pct#1258]
+Arguments: 10, [fail_pct#1258 DESC NULLS LAST, facility_type#921 ASC NULLS FIRST], [facility_type#921, inspections#1257L, fail_pct#1258]
+
+(8) AdaptiveSparkPlan
+Output [3]: [facility_type#921, inspections#1257L, fail_pct#1258]
+Arguments: isFinalPlan=false
+
+
+[CSV scan] PushedFilters: [IsNotNull(inspection_date)] | ReadSchema: struct<facility_type:string,inspection_date:date,results:string>
+[Parquet scan] PartitionFilters: [isnotnull(inspection_year#934), (inspection_year#934 = 2023)] | ReadSchema: struct<facility_type:string,results:string>
+
+==============================================================================
+== PART 2  SUMMARY
+==============================================================================
+rows: 319,710   dates: 2010-01-04 -> 2026-12-09
+CSV            : 334.19 MB
+Parquet/snappy : 104.95 MB   (31.4% of CSV, 3.18x smaller)
+
+--- Compression codecs (17 year partitions each) ---
++------------+-------+-------+-------+------------+
+|       codec|size_mb|write_s|query_s|ratio_vs_csv|
++------------+-------+-------+-------+------------+
+|      snappy| 104.95|   7.51|  0.896|        3.18|
+|        gzip|  61.47|   8.97|  0.941|        5.44|
+|        zstd|  56.92|   4.41|  0.762|        5.87|
+|uncompressed| 280.88|   4.21|  0.748|        1.19|
++------------+-------+-------+-------+------------+
+
+
+--- Query time CSV vs Parquet (best of 3) ---
++-----------------------------------------------------------------------+-----+---------+-------+---------+
+|query                                                                  |csv_s|parquet_s|speedup|identical|
++-----------------------------------------------------------------------+-----+---------+-------+---------+
+|Q1 results distribution (full scan, 1 column)                          |0.933|0.232    |4.0    |true     |
+|Q2 fail rate by facility type in 2023 (filter on year)                 |1.04 |0.175    |5.9    |true     |
+|Q3 monthly high-risk failures 2024-2025 by zip (filter + 2-level group)|1.065|0.193    |5.5    |true     |
++-----------------------------------------------------------------------+-----+---------+-------+---------+
+
+[metrics saved -> /opt/lakehouse/out/part2_metrics.json]
+
+PART 2 DONE
+### Part 2 finished in 76s (exit 0). Log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part2.log
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 00:59:16
+**********************
+Windows PowerShell transcript end
+End time: 20261212005916
+**********************

@@ -1,0 +1,69 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012500
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part5_3c_broadcast_join -Command .\tools\show_section.ps1 -Log logs\part5.log -From 'PART 5.3c' -Lines 40
+Process ID: 16336
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part5_3c_broadcast_join   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:25:00
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part5.log -From 'PART 5.3c' -Lines 40
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part5.log  (37,256 bytes, written 12/12/2026 1:24:25 AM)
+== PART 5.3c  O3 Broadcast join (violations x small code dimension)
+==============================================================================
+fact rows: 968,398   dimension rows: 64
+sort-merge join (broadcast disabled) best of 3: 1.032s
+broadcast hash join (hint)          best of 3: 0.786s   speed-up 1.3x
+plan BEFORE key lines:
+    +- Exchange (15)
+    +- * SortMergeJoin Inner (12)
+    :  +- Exchange (5)
+    +- Exchange (10)
+    Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+    PushedFilters: [IsNotNull(violation_no)]
+    ReadSchema: struct<outcome_group:string,violation_no:int>
+    (5) Exchange
+    (10) Exchange
+    (12) SortMergeJoin [codegen id : 5]
+    Join type: Inner
+    (15) Exchange
+plan AFTER  key lines:
+    +- Exchange (12)
+    +- * BroadcastHashJoin Inner BuildRight (9)
+    +- BroadcastExchange (8)
+    Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+    PushedFilters: [IsNotNull(violation_no)]
+    ReadSchema: struct<outcome_group:string,violation_no:int>
+    (8) BroadcastExchange
+    (9) BroadcastHashJoin [codegen id : 2]
+    Join type: Inner
+    (12) Exchange
++-----------+-------------+------+
+|category   |outcome_group|count |
++-----------+-------------+------+
+|codes 01-14|Fail         |51192 |
+|codes 01-14|Other        |603   |
+|codes 01-14|Pass         |59758 |
+|codes 15-29|Fail         |50972 |
+|codes 15-29|Other        |483   |
+|codes 15-29|Pass         |26120 |
+|codes 30+  |Fail         |242909|
+|codes 30+  |Other        |3803  |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:25:00
+**********************
+Windows PowerShell transcript end
+End time: 20261212012500
+**********************

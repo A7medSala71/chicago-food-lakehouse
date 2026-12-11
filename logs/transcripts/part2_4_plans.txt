@@ -1,0 +1,49 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212010001
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part2_4_plans -Command .\tools\show_section.ps1 -Log logs\part2.log -From '(1) Scan csv' -Lines 8; .\tools\show_section.ps1 -Log logs\part2.log -From '(1) Scan parquet' -Lines 8; .\tools\show_section.ps1 -Log logs\part2.log -From '[CSV scan]' -Lines 2
+Process ID: 4020
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part2_4_plans   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:00:01
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part2.log -From '(1) Scan csv' -Lines 8; .\tools\show_section.ps1 -Log logs\part2.log -From '(1) Scan parquet' -Lines 8; .\tools\show_section.ps1 -Log logs\part2.log -From '[CSV scan]' -Lines 2
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part2.log  (25,088 bytes, written 12/12/2026 12:59:16 AM)
+(1) Scan csv
+Output [3]: [facility_type#4, inspection_date#10, results#12]
+Batched: false
+Location: InMemoryFileIndex [file:/opt/lakehouse/data/raw/Food_Inspections.csv]
+PushedFilters: [IsNotNull(inspection_date)]
+ReadSchema: struct<facility_type:string,inspection_date:date,results:string>
+
+(2) Filter
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part2.log  (25,088 bytes, written 12/12/2026 12:59:16 AM)
+(1) Scan parquet
+Output [3]: [facility_type#921, results#929, inspection_year#934]
+Batched: true
+Location: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/snappy]
+PartitionFilters: [isnotnull(inspection_year#934), (inspection_year#934 = 2023)]
+ReadSchema: struct<facility_type:string,results:string>
+
+(2) Project
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part2.log  (25,088 bytes, written 12/12/2026 12:59:16 AM)
+[CSV scan] PushedFilters: [IsNotNull(inspection_date)] | ReadSchema: struct<facility_type:string,inspection_date:date,results:string>
+[Parquet scan] PartitionFilters: [isnotnull(inspection_year#934), (inspection_year#934 = 2023)] | ReadSchema: struct<facility_type:string,results:string>
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:00:01
+**********************
+Windows PowerShell transcript end
+End time: 20261212010001
+**********************

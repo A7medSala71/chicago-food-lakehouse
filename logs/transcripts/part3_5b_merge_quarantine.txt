@@ -1,0 +1,63 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011659
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_5b_merge_quarantine -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.5b' -Lines 34
+Process ID: 6672
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_5b_merge_quarantine   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:16:59
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.5b' -Lines 34
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+== PART 3.5b  MERGE late + corrections batches into Silver (upsert)
+==============================================================================
+incoming rows: 1,225   valid -> MERGE: 1,222   invalid -> quarantine: 3
+{'numSourceRows': '1222', 'numTargetRowsInserted': '1217', 'numTargetRowsUpdated': '5', 'numTargetRowsMatchedUpdated': '5', 'numOutputRows': '8579'}
+Silver columns now include correction_reason: True
+
+--- DQ review: quarantine table (invalid rows kept for review) ---
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+|inspection_id|_batch_id       |dba_name               |inspection_date|results  |dq_errors                       |
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+|902629233    |dq_test_injected|THE L STATION          |NULL           |Pass     |[inspection_date_null]          |
+|902629234    |dq_test_injected|THE L STATION CHOPHOUSE|2031-01-01     |Not Ready|[inspection_date_in_future]     |
+|902629239    |dq_test_injected|NULL                   |2026-01-05     |PASSED???|[results_invalid, dba_name_null]|
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+
+
+--- DQ review: dq_results for the incremental batch (error rules) ---
++-------------------------+-----------+------------+----------+-----------+
+|rule                     |failed_rows|checked_rows|failed_pct|action     |
++-------------------------+-----------+------------+----------+-----------+
+|inspection_id_null       |0          |1225        |0.0       |quarantined|
+|inspection_date_null     |1          |1225        |0.082     |quarantined|
+|inspection_date_too_old  |0          |1225        |0.0       |quarantined|
+|inspection_date_in_future|1          |1225        |0.082     |quarantined|
+|results_invalid          |1          |1225        |0.082     |quarantined|
+|dba_name_null            |1          |1225        |0.082     |quarantined|
++-------------------------+-----------+------------+----------+-----------+
+
+test ids present in silver: 0
+
+==============================================================================
+== PART 3.5c  TIME TRAVEL on Silver
+==============================================================================
+Silver versionAsOf 0 : 318,493 rows
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:16:59
+**********************
+Windows PowerShell transcript end
+End time: 20261212011659
+**********************

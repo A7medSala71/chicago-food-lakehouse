@@ -1,0 +1,299 @@
+{
+  "dq": [
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "missing_geo",
+      "severity": "warning",
+      "failed_rows": 38,
+      "checked_rows": 1225,
+      "failed_pct": 3.102,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "geo_out_of_bounds",
+      "severity": "warning",
+      "failed_rows": 0,
+      "checked_rows": 1225,
+      "failed_pct": 0.0,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "missing_zip",
+      "severity": "warning",
+      "failed_rows": 0,
+      "checked_rows": 1225,
+      "failed_pct": 0.0,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "missing_license",
+      "severity": "warning",
+      "failed_rows": 3,
+      "checked_rows": 1225,
+      "failed_pct": 0.245,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "non_chicago_city",
+      "severity": "warning",
+      "failed_rows": 0,
+      "checked_rows": 1225,
+      "failed_pct": 0.0,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "missing_risk",
+      "severity": "warning",
+      "failed_rows": 2,
+      "checked_rows": 1225,
+      "failed_pct": 0.163,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "missing_license",
+      "severity": "warning",
+      "failed_rows": 861,
+      "checked_rows": 318493,
+      "failed_pct": 0.27,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "non_chicago_city",
+      "severity": "warning",
+      "failed_rows": 290,
+      "checked_rows": 318493,
+      "failed_pct": 0.091,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "missing_risk",
+      "severity": "warning",
+      "failed_rows": 87,
+      "checked_rows": 318493,
+      "failed_pct": 0.027,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "missing_geo",
+      "severity": "warning",
+      "failed_rows": 13898,
+      "checked_rows": 318493,
+      "failed_pct": 4.364,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "geo_out_of_bounds",
+      "severity": "warning",
+      "failed_rows": 24,
+      "checked_rows": 318493,
+      "failed_pct": 0.008,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "missing_zip",
+      "severity": "warning",
+      "failed_rows": 42,
+      "checked_rows": 318493,
+      "failed_pct": 0.013,
+      "action": "kept, flagged in dq_flags"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "inspection_id_null",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 1225,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "inspection_date_null",
+      "severity": "error",
+      "failed_rows": 1,
+      "checked_rows": 1225,
+      "failed_pct": 0.082,
+      "action": "quarantined"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "inspection_date_too_old",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 1225,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "inspection_date_in_future",
+      "severity": "error",
+      "failed_rows": 1,
+      "checked_rows": 1225,
+      "failed_pct": 0.082,
+      "action": "quarantined"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "results_invalid",
+      "severity": "error",
+      "failed_rows": 1,
+      "checked_rows": 1225,
+      "failed_pct": 0.082,
+      "action": "quarantined"
+    },
+    {
+      "scope": "incremental (bronze v1-v3)",
+      "rule": "dba_name_null",
+      "severity": "error",
+      "failed_rows": 1,
+      "checked_rows": 1225,
+      "failed_pct": 0.082,
+      "action": "quarantined"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "inspection_date_in_future",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 318493,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "results_invalid",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 318493,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "dba_name_null",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 318493,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "inspection_id_null",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 318493,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "inspection_date_null",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 318493,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    },
+    {
+      "scope": "full load (bronze v0)",
+      "rule": "inspection_date_too_old",
+      "severity": "error",
+      "failed_rows": 0,
+      "checked_rows": 318493,
+      "failed_pct": 0.0,
+      "action": "quarantined"
+    }
+  ],
+  "bronze_history": [
+    {
+      "version": 3,
+      "timestamp": "2026-12-11 23:13:05.366000",
+      "operation": "WRITE",
+      "parameters": "{\"mode\":\"Append\",\"partitionBy\":\"[]\"}",
+      "metrics": "{\"numFiles\":\"3\",\"numOutputRows\":\"3\",\"numOutputBytes\":\"20180\"}"
+    },
+    {
+      "version": 2,
+      "timestamp": "2026-12-11 23:13:01.027000",
+      "operation": "WRITE",
+      "parameters": "{\"mode\":\"Append\",\"partitionBy\":\"[]\"}",
+      "metrics": "{\"numFiles\":\"1\",\"numOutputRows\":\"5\",\"numOutputBytes\":\"13127\"}"
+    },
+    {
+      "version": 1,
+      "timestamp": "2026-12-11 23:12:57.294000",
+      "operation": "WRITE",
+      "parameters": "{\"mode\":\"Append\",\"partitionBy\":\"[]\"}",
+      "metrics": "{\"numFiles\":\"1\",\"numOutputRows\":\"1217\",\"numOutputBytes\":\"377407\"}"
+    },
+    {
+      "version": 0,
+      "timestamp": "2026-12-11 23:12:49.613000",
+      "operation": "WRITE",
+      "parameters": "{\"mode\":\"ErrorIfExists\",\"partitionBy\":\"[\\\"inspection_year\\\"]\"}",
+      "metrics": "{\"numFiles\":\"17\",\"numOutputRows\":\"318493\",\"numOutputBytes\":\"109722102\"}"
+    }
+  ],
+  "silver_history": [
+    {
+      "version": 4,
+      "timestamp": "2026-12-11 23:15:21.495000",
+      "operation": "MERGE",
+      "parameters": "{\"predicate\":\"[\\\"(inspection_id#20468 = inspection_id#17803)\\\"]\",\"matchedPredicates\":\"[{\\\"predicate\\\":\\\"NOT (row_hash#20490 = row_hash#18615)\\\",\\\"actionType\\\":\\\"update\\\"}]\",\"notMatchedPredicates\":\"[{\\\"actionType\\\":\\\"insert\\\"}]\",\"notMatchedBySourcePredicates\":\"[]\"}",
+      "metrics": "{\"numTargetRowsCopied\":\"7357\",\"numTargetRowsDeleted\":\"0\",\"numTargetFilesAdded\":\"2\",\"numTargetBytesAdded\":\"3259037\",\"numTargetBytesRemoved\":\"2865164\",\"numTargetDeletionVectorsAdded\":\"0\",\"numTargetRowsMatchedUpdated\":\"5\",\"executionTimeMs\":\"4004\",\"numTargetRowsInserted\":\"1217\",\"numTargetRowsMatchedDeleted\":\"0\",\"numTargetDeletionVectorsUpdated\":\"0\",\"scanTimeMs\":\"1270\",\"numTargetRowsUpdated\":\"5\",\"numOutputRows\":\"8579\",\"numTargetDeletionVectorsRemoved\":\"0\",\"numTargetRowsNotMatchedBySourceUpdated\":\"0\",\"numTargetChangeFilesAdded\":\"0\",\"numSourceRows\":\"1222\",\"numTargetFilesRemoved\":\"2\",\"numTargetRowsNotMatchedBySourceDeleted\":\"0\",\"rewriteTimeMs\":\"1636\"}"
+    },
+    {
+      "version": 3,
+      "timestamp": "2026-12-11 23:15:06.252000",
+      "operation": "ADD CONSTRAINT",
+      "parameters": "{\"name\":\"valid_results\",\"expr\":\"results IN ( 'Pass' , 'Pass w/ Conditions' , 'Fail' , 'Out of Business' , 'No Entry' , 'Not Ready' , 'Business Not Located' )\"}",
+      "metrics": "{}"
+    },
+    {
+      "version": 2,
+      "timestamp": "2026-12-11 23:15:04.011000",
+      "operation": "ADD CONSTRAINT",
+      "parameters": "{\"name\":\"valid_inspection_date\",\"expr\":\"inspection_date >= '2010-01-01'\"}",
+      "metrics": "{}"
+    },
+    {
+      "version": 1,
+      "timestamp": "2026-12-11 23:15:01.691000",
+      "operation": "ADD CONSTRAINT",
+      "parameters": "{\"name\":\"inspection_id_not_null\",\"expr\":\"inspection_id IS NOT NULL\"}",
+      "metrics": "{}"
+    },
+    {
+      "version": 0,
+      "timestamp": "2026-12-11 23:14:04.114000",
+      "operation": "WRITE",
+      "parameters": "{\"mode\":\"ErrorIfExists\",\"partitionBy\":\"[\\\"inspection_year\\\"]\"}",
+      "metrics": "{\"numFiles\":\"85\",\"numOutputRows\":\"318493\",\"numOutputBytes\":\"127239427\"}"
+    }
+  ],
+  "silver_rows": 319710,
+  "quarantine_rows": 3,
+  "exact_duplicates": 0,
+  "duplicate_ids": 0,
+  "correction_ids": [
+    2609906,
+    2609908,
+    2609919,
+    2609920,
+    2609924
+  ],
+  "generated_at": "2026-12-11T23:16:12.985619Z"
+}

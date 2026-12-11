@@ -1,0 +1,11 @@
+# downloaded dataset and generated Parquet / Delta data are NOT committed
+data/
+*.csv
+*.parquet
+spark-warehouse/
+metastore_db/
+derby.log
+__pycache__/
+*.pyc
+# per-run marker files
+logs/transcripts/*.done

@@ -1,0 +1,51 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011711
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_5d_history -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'DESCRIBE HISTORY bronze' -Lines 22
+Process ID: 27960
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_5d_history   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:17:11
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'DESCRIBE HISTORY bronze' -Lines 22
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+--- DESCRIBE HISTORY bronze_inspections ---
++-------+-----------------------+---------+--------------------------------------------------------------+----------------------------------------------------------------------+
+|version|              timestamp|operation|                                                    parameters|                                                               metrics|
++-------+-----------------------+---------+--------------------------------------------------------------+----------------------------------------------------------------------+
+|      3|2026-12-11 23:13:05.366|    WRITE|                          {"mode":"Append","partitionBy":"[]"}|         {"numFiles":"3","numOutputRows":"3","numOutputBytes":"20180"}|
+|      2|2026-12-11 23:13:01.027|    WRITE|                          {"mode":"Append","partitionBy":"[]"}|         {"numFiles":"1","numOutputRows":"5","numOutputBytes":"13127"}|
+|      1|2026-12-11 23:12:57.294|    WRITE|                          {"mode":"Append","partitionBy":"[]"}|     {"numFiles":"1","numOutputRows":"1217","numOutputBytes":"377407"}|
+|      0|2026-12-11 23:12:49.613|    WRITE|{"mode":"ErrorIfExists","partitionBy":"[\"inspection_year\"]"}|{"numFiles":"17","numOutputRows":"318493","numOutputBytes":"1097221...|
++-------+-----------------------+---------+--------------------------------------------------------------+----------------------------------------------------------------------+
+
+
+--- DESCRIBE HISTORY silver_inspections ---
++-------+-----------------------+--------------+----------------------------------------------------------------------+----------------------------------------------------------------------+
+|version|              timestamp|     operation|                                                            parameters|                                                               metrics|
++-------+-----------------------+--------------+----------------------------------------------------------------------+----------------------------------------------------------------------+
+|      4|2026-12-11 23:15:21.495|         MERGE|{"predicate":"[\"(inspection_id#20468 = inspection_id#17803)\"]","m...|{"numTargetRowsCopied":"7357","numTargetRowsDeleted":"0","numTarget...|
+|      3|2026-12-11 23:15:06.252|ADD CONSTRAINT|{"name":"valid_results","expr":"results IN ( 'Pass' , 'Pass w/ Cond...|                                                                    {}|
+|      2|2026-12-11 23:15:04.011|ADD CONSTRAINT|{"name":"valid_inspection_date","expr":"inspection_date >= '2010-01...|                                                                    {}|
+|      1|2026-12-11 23:15:01.691|ADD CONSTRAINT|  {"name":"inspection_id_not_null","expr":"inspection_id IS NOT NULL"}|                                                                    {}|
+|      0|2026-12-11 23:14:04.114|         WRITE|        {"mode":"ErrorIfExists","partitionBy":"[\"inspection_year\"]"}|{"numFiles":"85","numOutputRows":"318493","numOutputBytes":"1272394...|
++-------+-----------------------+--------------+----------------------------------------------------------------------+----------------------------------------------------------------------+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:17:11
+**********************
+Windows PowerShell transcript end
+End time: 20261212011711
+**********************

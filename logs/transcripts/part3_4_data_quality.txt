@@ -1,0 +1,53 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011648
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_4_data_quality -Command .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.4' -Lines 24
+Process ID: 17456
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_4_data_quality   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:16:48
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part3.log -From 'PART 3.4' -Lines 24
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log  (38,302 bytes, written 12/12/2026 1:16:14 AM)
+== PART 3.4  DATA QUALITY  (rule results + quarantine)
+==============================================================================
++-------------------------+--------+-----------+------------+----------+-------------------------+
+|rule                     |severity|failed_rows|checked_rows|failed_pct|action                   |
++-------------------------+--------+-----------+------------+----------+-------------------------+
+|inspection_date_in_future|error   |0          |318493      |0.0       |quarantined              |
+|inspection_id_null       |error   |0          |318493      |0.0       |quarantined              |
+|results_invalid          |error   |0          |318493      |0.0       |quarantined              |
+|inspection_date_null     |error   |0          |318493      |0.0       |quarantined              |
+|dba_name_null            |error   |0          |318493      |0.0       |quarantined              |
+|inspection_date_too_old  |error   |0          |318493      |0.0       |quarantined              |
+|missing_geo              |warning |13898      |318493      |4.364     |kept, flagged in dq_flags|
+|missing_license          |warning |861        |318493      |0.27      |kept, flagged in dq_flags|
+|non_chicago_city         |warning |290        |318493      |0.091     |kept, flagged in dq_flags|
+|missing_risk             |warning |87         |318493      |0.027     |kept, flagged in dq_flags|
+|missing_zip              |warning |42         |318493      |0.013     |kept, flagged in dq_flags|
+|geo_out_of_bounds        |warning |24         |318493      |0.008     |kept, flagged in dq_flags|
++-------------------------+--------+-----------+------------+----------+-------------------------+
+
+-> the real data breaks no hard (error) rule; incremental batches are checked again in 3.5b
+
+==============================================================================
+== PART 3.5a  CONSTRAINTS on Silver
+==============================================================================
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:16:48
+**********************
+Windows PowerShell transcript end
+End time: 20261212011648
+**********************

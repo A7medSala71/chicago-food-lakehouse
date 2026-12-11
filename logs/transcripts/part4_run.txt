@@ -1,0 +1,233 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011851
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part4_run -Command .\run_part.ps1 4
+Process ID: 16312
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part4_run   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:18:51
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\run_part.ps1 4
+====================================================================================================================================================
+
+Successfully copied 65.2kB (transferred 70.7kB) to spark-master:/opt/lakehouse/src/
+### Part 4  |  host=DESKTOP-7M98NIJ  user=pc  started=2026-12-12 01:18:51
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+
+==============================================================================
+== PART 4.1  KPIs
+==============================================================================
+conclusive inspections analysed: 274,366
+
+  K1 Fail rate (Fail / conclusive inspections)              22.43 %
+  K2 Clean pass rate (Pass without conditions)              60.34 %
+  K3 Avg violations per conclusive inspection                  3.57
+  K3b Avg violations per FAILED inspection                     5.74
+  K4 Re-inspection pass rate                                90.23 %
+  K5 Establishments with >= 2 failures                      26.74 %
+  K6 Median days from a failure to next inspection           7 days
+  K6b Next inspection after a failure is a pass             88.28 %
+
+==============================================================================
+== PART 4.2  Inspection outcomes by time, risk, facility type, location
+==============================================================================
+
+--- By year (Pass / Pass w/ Conditions / Fail, fail rate) ---
++----+-----+-----------+----+-------------+-------------+
+|year| pass|pass_w_cond|fail|fail_rate_pct|cond_rate_pct|
++----+-----+-----------+----+-------------+-------------+
+|2010|11454|       1425|4503|        25.91|         8.20|
+|2011|11713|       1516|4355|        24.77|         8.62|
+|2012|10845|       1531|3642|        22.74|         9.56|
+|2013|11964|       1755|3349|        19.62|        10.28|
+|2014|12593|       2309|3719|        19.97|        12.40|
+|2015|12127|       2158|3607|        20.16|        12.06|
+|2016|12928|       2634|4298|        21.64|        13.26|
+|2017|12239|       2139|4121|        22.28|        11.56|
+|2018| 6371|       5160|3318|        22.35|        34.75|
+|2019| 4568|       7941|3612|        22.41|        49.26|
+|2020| 5736|       3929|2935|        23.29|        31.18|
+|2021| 6919|       3185|3035|        23.10|        24.24|
+|2022| 8229|       2503|3554|        24.88|        17.52|
+|2023| 9224|       2354|3835|        24.88|        15.27|
+|2024| 9908|       2606|3481|        21.76|        16.29|
+|2025|10388|       2286|3386|        21.08|        14.23|
+|2026| 8333|       1861|2785|        21.46|        14.34|
++----+-----+-----------+----+-------------+-------------+
+
+[chart saved -> /opt/lakehouse/out/charts/01_outcomes_by_year.png]
+
+--- By risk level ---
++---------------+-----------+--------+--------+--------+--------------+
+|risk           |inspections|pass_pct|cond_pct|fail_pct|avg_violations|
++---------------+-----------+--------+--------+--------+--------------+
+|All            |6          |16.67   |0.00    |83.33   |0.0           |
+|Risk 1 (High)  |208754     |60.54   |17.62   |21.84   |3.73          |
+|Risk 2 (Medium)|47781      |59.90   |17.59   |22.51   |3.31          |
+|Risk 3 (Low)   |17789      |59.17   |11.80   |29.04   |2.5           |
+|Unknown        |36         |38.89   |0.00    |61.11   |0.19          |
++---------------+-----------+--------+--------+--------+--------------+
+
+
+--- By facility type (top 12 by volume) ---
++-------------------------------+-----------+--------+--------------+
+|facility_type                  |inspections|fail_pct|avg_violations|
++-------------------------------+-----------+--------+--------------+
+|Restaurant                     |186458     |21.70   |3.8           |
+|Grocery Store                  |33024      |26.09   |3.76          |
+|School                         |19348      |22.34   |2.7           |
+|Children's Services Facility   |7405       |18.14   |2.28          |
+|Bakery                         |3950       |24.61   |4.04          |
+|Daycare Above And Under 2 Years|3912       |19.99   |2.7           |
+|Daycare (2 - 6 Years)          |2866       |22.33   |2.44          |
+|Long Term Care                 |2318       |24.63   |3.69          |
+|Catering                       |1573       |18.63   |3.17          |
+|Mobile Food Preparer           |1199       |27.69   |2.1           |
+|Liquor                         |1177       |36.79   |2.51          |
+|Hospital                       |951        |16.40   |2.62          |
++-------------------------------+-----------+--------+--------------+
+
+[chart saved -> /opt/lakehouse/out/charts/02_fail_rate_by_facility.png]
+
+--- By location: ZIP codes with highest / lowest fail rate (>= 1,000 inspections) ---
+highest:
++-----+-----------+--------+
+|  zip|inspections|fail_pct|
++-----+-----------+--------+
+|60619|       5384|   29.72|
+|60628|       4908|   28.36|
+|60620|       5218|   28.25|
+|60651|       3824|   28.19|
+|60636|       3115|   27.87|
++-----+-----------+--------+
+only showing top 5 rows
+
+lowest:
++-----+-----------+--------+
+|  zip|inspections|fail_pct|
++-----+-----------+--------+
+|60666|       3884|   12.49|
+|60606|       4288|   14.18|
+|60638|       3801|   14.55|
+|60601|       4647|   15.09|
+|60604|       1681|   15.47|
++-----+-----------+--------+
+only showing top 5 rows
+
+
+--- By inspection type (top 8) ---
++------------------------+-----------+--------+
+|inspection_type         |inspections|fail_pct|
++------------------------+-----------+--------+
+|Canvass                 |133398     |22.63   |
+|License                 |37556      |33.89   |
+|Canvass Re-inspection   |35156      |8.78    |
+|Complaint               |28703      |35.23   |
+|License Re-inspection   |12816      |10.80   |
+|Complaint Re-inspection |12641      |11.53   |
+|Short Form Complaint    |9292       |13.49   |
+|Suspected Food Poisoning|1013       |26.16   |
++------------------------+-----------+--------+
+
+
+==============================================================================
+== PART 4.3  Common violations and failure patterns (codes since Jul 2018)
+==============================================================================
+
+--- Top 10 most cited violations ---
++------------+------------------------------------------------------------+-----------------+------------+-------------+
+|violation_no|description                                                 |inspections_cited|pct_of_fails|pct_of_passes|
++------------+------------------------------------------------------------+-----------------+------------+-------------+
+|55          |PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN           |54093            |53.66       |41.06        |
+|47          |FOOD & NON-FOOD CONTACT SURFACES CLEANABLE, PROPERLY DESIGNE|28901            |29.57       |21.67        |
+|49          |NON-FOOD/FOOD CONTACT SURFACES CLEAN                        |27087            |30.61       |19.46        |
+|51          |PLUMBING INSTALLED; PROPER BACKFLOW DEVICES                 |24772            |26.66       |18.19        |
+|10          |ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE |21967            |36.58       |12.32        |
+|56          |ADEQUATE VENTILATION & LIGHTING; DESIGNATED AREAS USED      |19718            |21.10       |14.51        |
+|38          |INSECTS, RODENTS, & ANIMALS NOT PRESENT                     |19378            |45.78       |6.89         |
+|58          |ALLERGEN TRAINING AS REQUIRED                               |19000            |18.52       |14.52        |
+|5           |PROCEDURES FOR RESPONDING TO VOMITING AND DIARRHEAL EVENTS  |18755            |22.75       |13.02        |
+|3           |MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLOYEE; KNOWLEDG|16817            |20.60       |11.61        |
++------------+------------------------------------------------------------+-----------------+------------+-------------+
+only showing top 10 rows
+
+
+--- Violations most over-represented in FAILED inspections (lift, cited >= 500 times) ---
++------------+------------------------------------------------------------+------------+-------------+---------+
+|violation_no|description                                                 |pct_of_fails|pct_of_passes|fail_lift|
++------------+------------------------------------------------------------+------------+-------------+---------+
+|59          |PREVIOUS PRIORITY FOUNDATION VIOLATION CORRECTED            |5.46        |0.19         |28.74    |
+|50          |HOT & COLD WATER AVAILABLE; ADEQUATE PRESSURE               |3.99        |0.31         |12.87    |
+|60          |PREVIOUS CORE VIOLATION CORRECTED                           |16.00       |1.56         |10.26    |
+|48          |WAREWASHING FACILITIES: INSTALLED, MAINTAINED & USED; TEST S|18.50       |2.74         |6.75     |
+|38          |INSECTS, RODENTS, & ANIMALS NOT PRESENT                     |45.78       |6.89         |6.64     |
+|54          |GARBAGE & REFUSE PROPERLY DISPOSED; FACILITIES MAINTAINED   |12.10       |2.31         |5.24     |
+|15          |FOOD SEPARATED AND PROTECTED                                |1.20        |0.27         |4.44     |
+|52          |SEWAGE & WASTE WATER PROPERLY DISPOSED                      |4.30        |1.02         |4.22     |
+|33          |PROPER COOLING METHODS USED; ADEQUATE EQUIPMENT FOR TEMPERAT|8.86        |2.23         |3.97     |
+|28          |TOXIC SUBSTANCES PROPERLY IDENTIFIED, STORED, & USED        |0.95        |0.26         |3.65     |
++------------+------------------------------------------------------------+------------+-------------+---------+
+only showing top 10 rows
+
+[chart saved -> /opt/lakehouse/out/charts/03_top_violations.png]
+
+--- Violations per inspection vs outcome ---
++------------------+-----------+--------------+-----------------+
+|           results|inspections|avg_violations|median_violations|
++------------------+-----------+--------------+-----------------+
+|              Fail|      28001|          6.67|                6|
+|Pass w/ Conditions|      30775|          5.18|                5|
+|              Pass|      64370|          2.09|                2|
++------------------+-----------+--------------+-----------------+
+
+
+--- Fail rate by month of year (seasonality, 2010-2025 complete years) ---
++-----+-----------+--------+
+|month|inspections|fail_pct|
++-----+-----------+--------+
+|    1|      20548|   22.42|
+|    2|      19301|   22.58|
+|    3|      23437|   22.07|
+|    4|      22810|   22.44|
+|    5|      24055|   22.03|
+|    6|      23449|   22.77|
+|    7|      19799|   23.30|
+|    8|      22811|   24.09|
+|    9|      23056|   23.39|
+|   10|      23796|   22.78|
+|   11|      20132|   21.42|
+|   12|      18193|   19.90|
++-----+-----------+--------+
+
+[chart saved -> /opt/lakehouse/out/charts/04_fail_rate_by_month.png]
+[chart saved -> /opt/lakehouse/out/charts/05_outcomes_by_risk.png]
+
+==============================================================================
+== PART 4.4  FINDINGS (numbers from the queries above)
+==============================================================================
+ * F1 The fail rate is stable (avg 22.1% in 2010-2017 vs 23.1% in 2019-2025), but 'Pass w/ Conditions' jumped from avg 10.7% (2010-2017) to a peak of 49.3% in 2019 and fell back to 14.2% in 2025; the jump coincides with the new violation code introduced in Jul 2018.
+ * F5 Low-risk establishments fail MORE often: Risk 3 (Low) fail rate 29.0% vs Risk 1 (High) 21.8%, although high-risk places get more violations per visit (3.73 vs 2.50).
+ * F2 Most cited violation since Jul 2018 is #55 (PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN), found in 53.7% of failed and 41.1% of passed inspections; the strongest failure signal is #59 (PREVIOUS PRIORITY FOUNDATION VIOLATION CORREC) with lift 28.74x.
+ * F3 Failed inspections carry 5.74 violations on average vs 3.57 overall; after a failure the next visit comes after a median of 7 days and 88.3% of them pass.
+ * F4 Location matters: among ZIPs with >= 1,000 inspections the fail rate ranges from 12.5% to 29.7%.
+[metrics saved -> /opt/lakehouse/out/part4_metrics.json]
+
+PART 4 DONE
+### Part 4 finished in 66s (exit 0). Log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part4.log
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:19:58
+**********************
+Windows PowerShell transcript end
+End time: 20261212011958
+**********************

@@ -1,0 +1,59 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012442
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part5_1_2_incremental_rerun -Command .\tools\show_section.ps1 -Log logs\part5.log -From 'PART 5.1' -Lines 30
+Process ID: 29660
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part5_1_2_incremental_rerun   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:24:42
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part5.log -From 'PART 5.1' -Lines 30
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part5.log  (37,256 bytes, written 12/12/2026 1:24:25 AM)
+== PART 5.1  Initial load + incremental batches
+==============================================================================
+B1_2010_2022   run 1    source=247,654  initial load inserted=247,654  updated=   0  bronze_total=247,654  silver_total=247,654  distinct_ids=247,654
+B2_2023        run 1    source= 18,261  merge        inserted= 18,261  updated=   0  bronze_total=265,915  silver_total=265,915  distinct_ids=265,915
+B3_2024        run 1    source= 19,228  merge        inserted= 19,228  updated=   0  bronze_total=285,143  silver_total=285,143  distinct_ids=285,143
+B4_2025_2026   run 1    source= 34,567  merge        inserted= 34,567  updated=   0  bronze_total=319,710  silver_total=319,710  distinct_ids=319,710
+
+==============================================================================
+== PART 5.2  Re-run batch B3_2024 (must not create duplicates)
+==============================================================================
+B3_2024        RERUN    source= 19,228  merge        inserted=      0  updated=   0  bronze_total=319,710  silver_total=319,710  distinct_ids=319,710
+silver rows before rerun=319,710  after rerun=319,710  duplicate inspection_ids=0  -> idempotent: True
+
+--- Batch log (inc_batch_log Delta table) ---
++------------+-----+----------+----------+-----------+------------+--------+-------+------------+------------+-------------------+
+|batch_id    |run  |start_date|end_date  |source_rows|mode        |inserted|updated|bronze_total|silver_total|silver_distinct_ids|
++------------+-----+----------+----------+-----------+------------+--------+-------+------------+------------+-------------------+
+|B1_2010_2022|run 1|2010-01-01|2022-12-31|247654     |initial load|247654  |0      |247654      |247654      |247654             |
+|B2_2023     |run 1|2023-01-01|2023-12-31|18261      |merge       |18261   |0      |265915      |265915      |265915             |
+|B3_2024     |run 1|2024-01-01|2024-12-31|19228      |merge       |19228   |0      |285143      |285143      |285143             |
+|B4_2025_2026|run 1|2025-01-01|2026-12-31|34567      |merge       |34567   |0      |319710      |319710      |319710             |
+|B3_2024     |RERUN|2024-01-01|2024-12-31|19228      |merge       |0       |0      |319710      |319710      |319710             |
++------------+-----+----------+----------+-----------+------------+--------+-------+------------+------------+-------------------+
+
+check: incremental silver (319,710) vs full-load silver from part 3 (319,710)
+
+==============================================================================
+== PART 5.3a  O1 Partition pruning (inspection_year)
+==============================================================================
+unpartitioned parquet (4 files)          best of 3: 0.176s
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:24:42
+**********************
+Windows PowerShell transcript end
+End time: 20261212012442
+**********************

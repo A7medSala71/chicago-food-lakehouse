@@ -1,0 +1,306 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212011224
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part3_run -Command .\run_part.ps1 3
+Process ID: 25544
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part3_run   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:12:24
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\run_part.ps1 3
+====================================================================================================================================================
+
+Successfully copied 64.3kB (transferred 69.6kB) to spark-master:/opt/lakehouse/src/
+### Part 3  |  host=DESKTOP-7M98NIJ  user=pc  started=2026-12-12 01:12:25
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+
+==============================================================================
+== PART 3.1  BRONZE  (Parquet -> Delta, ingestion metadata)
+==============================================================================
+Bronze v0 (initial load, inspection_date < 2026-11-01): 318,493 rows
+
+--- APPEND: late-arriving batch (inspection_date >= cutoff) ---
+Bronze v1 after APPEND: 319,710 rows (+1,217)
+
+--- SCHEMA EVOLUTION: corrections batch with a new column 'correction_reason' ---
+append WITHOUT mergeSchema rejected -> AnalysisException [_LEGACY_ERROR_TEMP_DELTA_0007] A schema mismatch detected when writing to the Delta table (Table ID: 0cfdf7b6-372d-45ce-a86f-b038b8f1c25d).
+append WITH mergeSchema=true accepted; Bronze columns now end with: ['_ingest_ts', '_batch_id', '_source_file', 'correction_reason']
+Bronze v2 rows: 319,715
+
+--- APPEND: 3 deliberately broken TEST records (to exercise the quarantine path) ---
+Bronze v3 rows: 319,718
++----------------+------+
+|       _batch_id| count|
++----------------+------+
+|     corrections|     5|
+|dq_test_injected|     3|
+|         initial|318493|
+| late_2026_11_12|  1217|
++----------------+------+
+
+
+==============================================================================
+== PART 3.2  SILVER  (clean, type, dedupe, parse violations, DQ split)
+==============================================================================
+Silver is built from Bronze versionAsOf=0 -> 318,493 rows
+rows in            : 318,493
+exact duplicates   : 0
+duplicate ids      : 0  (kept the latest ingested row)
+valid -> silver    : 318,493
+invalid -> quarantine: 0
+
+--- Silver schema ---
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_no: long (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- risk_level: integer (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_date: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+ |-- inspection_month: integer (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- outcome_group: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- violation_count: integer (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- dq_flags: array (nullable = true)
+ |    |-- element: string (containsNull = true)
+ |-- row_hash: string (nullable = true)
+
+
+--- Standardisation examples (raw -> silver) ---
+risk values:
++---------------+----------+------+
+|           risk|risk_level| count|
++---------------+----------+------+
+|            All|      NULL|    85|
+|  Risk 1 (High)|         1|237271|
+|Risk 2 (Medium)|         2| 56417|
+|   Risk 3 (Low)|         3| 24633|
+|        Unknown|      NULL|    87|
++---------------+----------+------+
+
+results values:
++--------------------+-------------+------+
+|             results|outcome_group| count|
++--------------------+-------------+------+
+|                Pass|         Pass|164890|
+|                Fail|         Fail| 61315|
+|  Pass w/ Conditions|         Pass| 47175|
+|     Out of Business|        Other| 26030|
+|            No Entry|        Other| 14332|
+|           Not Ready|        Other|  4655|
+|Business Not Located|        Other|    96|
++--------------------+-------------+------+
+
+city: raw distinct vs silver distinct = 92 -> 84
+facility_type: raw distinct vs silver distinct = 529 -> 474
+
+--- Violations parsed into silver_violations (one row per violation) ---
+silver_violations rows: 982,690
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+|inspection_id|violation_no|violation_desc                                         |comment                                      |
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+|1956094      |31          |CLEAN MULTI-USE UTENSILS AND SINGLE SERVICE ARTICLES PR|OBSERVED SHEET PAN NOT INVERTED FOR STORAGE.I|
+|1956094      |34          |FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COV|OBSERVED FLOORS WITH PAPER AND REFUSE ON FLOO|
+|1956108      |29          |PREVIOUS MINOR VIOLATION(S) CORRECTED 7-42-090         |PREVIOUS MINOR VIOLATION NOT CORRECTED VIOLAT|
+|1956108      |38          |VENTILATION: ROOMS AND EQUIPMENT VENTED AS REQUIRED: PL|NOTED NO EXPOSED HANDSINK NEXT TO OR AROUND T|
+|1956113      |33          |FOOD AND NON-FOOD CONTACT EQUIPMENT UTENSILS CLEAN, FRE|OBSERVED INTERIOR OF WALK-IN COOLER SPLASHED.|
++-------------+------------+-------------------------------------------------------+---------------------------------------------+
+only showing top 5 rows
+
+
+==============================================================================
+== PART 3.4  DATA QUALITY  (rule results + quarantine)
+==============================================================================
++-------------------------+--------+-----------+------------+----------+-------------------------+
+|rule                     |severity|failed_rows|checked_rows|failed_pct|action                   |
++-------------------------+--------+-----------+------------+----------+-------------------------+
+|inspection_date_in_future|error   |0          |318493      |0.0       |quarantined              |
+|inspection_id_null       |error   |0          |318493      |0.0       |quarantined              |
+|results_invalid          |error   |0          |318493      |0.0       |quarantined              |
+|inspection_date_null     |error   |0          |318493      |0.0       |quarantined              |
+|dba_name_null            |error   |0          |318493      |0.0       |quarantined              |
+|inspection_date_too_old  |error   |0          |318493      |0.0       |quarantined              |
+|missing_geo              |warning |13898      |318493      |4.364     |kept, flagged in dq_flags|
+|missing_license          |warning |861        |318493      |0.27      |kept, flagged in dq_flags|
+|non_chicago_city         |warning |290        |318493      |0.091     |kept, flagged in dq_flags|
+|missing_risk             |warning |87         |318493      |0.027     |kept, flagged in dq_flags|
+|missing_zip              |warning |42         |318493      |0.013     |kept, flagged in dq_flags|
+|geo_out_of_bounds        |warning |24         |318493      |0.008     |kept, flagged in dq_flags|
++-------------------------+--------+-----------+------------+----------+-------------------------+
+
+-> the real data breaks no hard (error) rule; incremental batches are checked again in 3.5b
+
+==============================================================================
+== PART 3.5a  CONSTRAINTS on Silver
+==============================================================================
++----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------+
+|key                                     |value                                                                                                                        |
++----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------+
+|delta.constraints.inspection_id_not_null|inspection_id IS NOT NULL                                                                                                    |
+|delta.constraints.valid_inspection_date |inspection_date >= '2010-01-01'                                                                                              |
+|delta.constraints.valid_results         |results IN ( 'Pass' , 'Pass w/ Conditions' , 'Fail' , 'Out of Business' , 'No Entry' , 'Not Ready' , 'Business Not Located' )|
++----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------+
+
+insert of inspection_date=1999-05-01 REJECTED by Delta ->
+    : org.apache.spark.sql.delta.schema.DeltaInvariantViolationException: [DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] CHECK constraint valid_inspection_date (inspection_date >= '2
+
+==============================================================================
+== PART 3.5b  MERGE late + corrections batches into Silver (upsert)
+==============================================================================
+incoming rows: 1,225   valid -> MERGE: 1,222   invalid -> quarantine: 3
+{'numSourceRows': '1222', 'numTargetRowsInserted': '1217', 'numTargetRowsUpdated': '5', 'numTargetRowsMatchedUpdated': '5', 'numOutputRows': '8579'}
+Silver columns now include correction_reason: True
+
+--- DQ review: quarantine table (invalid rows kept for review) ---
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+|inspection_id|_batch_id       |dba_name               |inspection_date|results  |dq_errors                       |
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+|902629233    |dq_test_injected|THE L STATION          |NULL           |Pass     |[inspection_date_null]          |
+|902629234    |dq_test_injected|THE L STATION CHOPHOUSE|2031-01-01     |Not Ready|[inspection_date_in_future]     |
+|902629239    |dq_test_injected|NULL                   |2026-01-05     |PASSED???|[results_invalid, dba_name_null]|
++-------------+----------------+-----------------------+---------------+---------+--------------------------------+
+
+
+--- DQ review: dq_results for the incremental batch (error rules) ---
++-------------------------+-----------+------------+----------+-----------+
+|rule                     |failed_rows|checked_rows|failed_pct|action     |
++-------------------------+-----------+------------+----------+-----------+
+|inspection_id_null       |0          |1225        |0.0       |quarantined|
+|inspection_date_null     |1          |1225        |0.082     |quarantined|
+|inspection_date_too_old  |0          |1225        |0.0       |quarantined|
+|inspection_date_in_future|1          |1225        |0.082     |quarantined|
+|results_invalid          |1          |1225        |0.082     |quarantined|
+|dba_name_null            |1          |1225        |0.082     |quarantined|
++-------------------------+-----------+------------+----------+-----------+
+
+test ids present in silver: 0
+
+==============================================================================
+== PART 3.5c  TIME TRAVEL on Silver
+==============================================================================
+Silver versionAsOf 0 : 318,493 rows
+Silver version 4    : 319,710 rows
+inspection 2609906 at v0:
++-------------+----------------------+-------+
+|inspection_id|dba_name              |results|
++-------------+----------------------+-------+
+|2609906      |ORIGINAL PANCAKE HOUSE|Fail   |
++-------------+----------------------+-------+
+
+inspection 2609906 now:
++-------------+----------------------+------------------+----------------------------------+
+|inspection_id|dba_name              |results           |correction_reason                 |
++-------------+----------------------+------------------+----------------------------------+
+|2609906      |ORIGINAL PANCAKE HOUSE|Pass w/ Conditions|re-inspection report attached late|
++-------------+----------------------+------------------+----------------------------------+
+
++--------------------+
+|rows_in_nov_dec_2026|
++--------------------+
+|                   0|
++--------------------+
+
+
+--- DESCRIBE HISTORY bronze_inspections ---
++-------+-----------------------+---------+--------------------------------------------------------------+----------------------------------------------------------------------+
+|version|              timestamp|operation|                                                    parameters|                                                               metrics|
++-------+-----------------------+---------+--------------------------------------------------------------+----------------------------------------------------------------------+
+|      3|2026-12-11 23:13:05.366|    WRITE|                          {"mode":"Append","partitionBy":"[]"}|         {"numFiles":"3","numOutputRows":"3","numOutputBytes":"20180"}|
+|      2|2026-12-11 23:13:01.027|    WRITE|                          {"mode":"Append","partitionBy":"[]"}|         {"numFiles":"1","numOutputRows":"5","numOutputBytes":"13127"}|
+|      1|2026-12-11 23:12:57.294|    WRITE|                          {"mode":"Append","partitionBy":"[]"}|     {"numFiles":"1","numOutputRows":"1217","numOutputBytes":"377407"}|
+|      0|2026-12-11 23:12:49.613|    WRITE|{"mode":"ErrorIfExists","partitionBy":"[\"inspection_year\"]"}|{"numFiles":"17","numOutputRows":"318493","numOutputBytes":"1097221...|
++-------+-----------------------+---------+--------------------------------------------------------------+----------------------------------------------------------------------+
+
+
+--- DESCRIBE HISTORY silver_inspections ---
++-------+-----------------------+--------------+----------------------------------------------------------------------+----------------------------------------------------------------------+
+|version|              timestamp|     operation|                                                            parameters|                                                               metrics|
++-------+-----------------------+--------------+----------------------------------------------------------------------+----------------------------------------------------------------------+
+|      4|2026-12-11 23:15:21.495|         MERGE|{"predicate":"[\"(inspection_id#20468 = inspection_id#17803)\"]","m...|{"numTargetRowsCopied":"7357","numTargetRowsDeleted":"0","numTarget...|
+|      3|2026-12-11 23:15:06.252|ADD CONSTRAINT|{"name":"valid_results","expr":"results IN ( 'Pass' , 'Pass w/ Cond...|                                                                    {}|
+|      2|2026-12-11 23:15:04.011|ADD CONSTRAINT|{"name":"valid_inspection_date","expr":"inspection_date >= '2010-01...|                                                                    {}|
+|      1|2026-12-11 23:15:01.691|ADD CONSTRAINT|  {"name":"inspection_id_not_null","expr":"inspection_id IS NOT NULL"}|                                                                    {}|
+|      0|2026-12-11 23:14:04.114|         WRITE|        {"mode":"ErrorIfExists","partitionBy":"[\"inspection_year\"]"}|{"numFiles":"85","numOutputRows":"318493","numOutputBytes":"1272394...|
++-------+-----------------------+--------------+----------------------------------------------------------------------+----------------------------------------------------------------------+
+
+
+==============================================================================
+== PART 3.3  GOLD tables (analytics-ready aggregates)
+==============================================================================
+silver_violations refreshed from final Silver: 985,593 rows
+gold/monthly_kpis             rows=    204  size=0.01 MB
+gold/outcomes_by_risk         rows=     33  size=0.00 MB
+gold/outcomes_by_facility     rows=    474  size=0.01 MB
+gold/outcomes_by_zip          rows=    141  size=0.00 MB
+gold/violation_frequency      rows=    110  size=0.01 MB
+gold/establishment_scorecard  rows= 49,468  size=1.12 MB
+
+--- gold/monthly_kpis (latest 12 months) ---
++---------------+----------------+-----------+----+-----------------+----+-------------+--------------+
+|inspection_year|inspection_month|inspections|pass|pass_w_conditions|fail|fail_rate_pct|avg_violations|
++---------------+----------------+-----------+----+-----------------+----+-------------+--------------+
+|           2026|              12|        268| 112|               30|  60|        29.70|          2.49|
+|           2026|              11|        949| 537|               82| 165|        21.05|          2.36|
+|           2026|              10|       1127| 627|              110| 234|        24.10|          2.56|
+|           2026|               9|       1329| 727|              155| 274|        23.70|          2.56|
+|           2026|               8|       1491| 773|              203| 274|        21.92|          2.83|
+|           2026|               7|       1276| 655|              166| 238|        22.47|          2.65|
+|           2026|               6|       1558| 825|              188| 279|        21.59|          2.81|
+|           2026|               5|       1622| 924|              190| 250|        18.33|          2.65|
+|           2026|               4|       1646| 905|              222| 292|        20.58|          2.93|
+|           2026|               3|       1365| 755|              167| 236|        20.38|          2.84|
+|           2026|               2|       1391| 765|              178| 241|        20.35|          2.81|
+|           2026|               1|       1340| 728|              170| 242|        21.23|          2.95|
++---------------+----------------+-----------+----+-----------------+----+-------------+--------------+
+only showing top 12 rows
+
+
+--- Delta table sizes ---
+  bronze_inspections          105.08 MB
+  silver_inspections          124.63 MB
+  silver_violations           147.24 MB
+  quarantine_inspections        0.02 MB
+  dq_results                    0.03 MB
+
+==============================================================================
+== PART 3  SUMMARY
+==============================================================================
+  bronze_inspections       rows= 319,718  version=3  ops=['WRITE', 'WRITE', 'WRITE', 'WRITE']
+  silver_inspections       rows= 319,710  version=4  ops=['WRITE', 'ADD CONSTRAINT', 'ADD CONSTRAINT', 'ADD CONSTRAINT', 'MERGE']
+  silver_violations        rows= 985,593  version=1  ops=['WRITE', 'WRITE']
+  quarantine_inspections   rows=       3  version=1  ops=['WRITE', 'WRITE']
+  dq_results               rows=      24  version=1  ops=['WRITE', 'WRITE']
+  gold tables: ['establishment_scorecard', 'monthly_kpis', 'outcomes_by_facility', 'outcomes_by_risk', 'outcomes_by_zip', 'violation_frequency']
+  pipeline: CSV 334.19 MB -> Parquet 104.95 MB -> Bronze 105.08 MB -> Silver 124.63 MB
+[metrics saved -> /opt/lakehouse/out/part3_metrics.json]
+
+PART 3 DONE
+### Part 3 finished in 229s (exit 0). Log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part3.log
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:16:14
+**********************
+Windows PowerShell transcript end
+End time: 20261212011614
+**********************

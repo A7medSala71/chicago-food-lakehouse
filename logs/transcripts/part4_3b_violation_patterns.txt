@@ -1,0 +1,57 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012037
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part4_3b_violation_patterns -Command .\tools\show_section.ps1 -Log logs\part4.log -From 'Violations per inspection vs outcome' -Lines 28
+Process ID: 5080
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part4_3b_violation_patterns   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:20:37
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part4.log -From 'Violations per inspection vs outcome' -Lines 28
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part4.log  (24,472 bytes, written 12/12/2026 1:19:58 AM)
+--- Violations per inspection vs outcome ---
++------------------+-----------+--------------+-----------------+
+|           results|inspections|avg_violations|median_violations|
++------------------+-----------+--------------+-----------------+
+|              Fail|      28001|          6.67|                6|
+|Pass w/ Conditions|      30775|          5.18|                5|
+|              Pass|      64370|          2.09|                2|
++------------------+-----------+--------------+-----------------+
+
+
+--- Fail rate by month of year (seasonality, 2010-2025 complete years) ---
++-----+-----------+--------+
+|month|inspections|fail_pct|
++-----+-----------+--------+
+|    1|      20548|   22.42|
+|    2|      19301|   22.58|
+|    3|      23437|   22.07|
+|    4|      22810|   22.44|
+|    5|      24055|   22.03|
+|    6|      23449|   22.77|
+|    7|      19799|   23.30|
+|    8|      22811|   24.09|
+|    9|      23056|   23.39|
+|   10|      23796|   22.78|
+|   11|      20132|   21.42|
+|   12|      18193|   19.90|
++-----+-----------+--------+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:20:37
+**********************
+Windows PowerShell transcript end
+End time: 20261212012037
+**********************

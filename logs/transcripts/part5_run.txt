@@ -1,0 +1,446 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012058
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part5_run -Command .\run_part.ps1 5
+Process ID: 11616
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part5_run   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:20:59
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\run_part.ps1 5
+====================================================================================================================================================
+
+Successfully copied 65.2kB (transferred 70.7kB) to spark-master:/opt/lakehouse/src/
+### Part 5  |  host=DESKTOP-7M98NIJ  user=pc  started=2026-12-12 01:20:59
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+
+==============================================================================
+== PART 5.1  Initial load + incremental batches
+==============================================================================
+B1_2010_2022   run 1    source=247,654  initial load inserted=247,654  updated=   0  bronze_total=247,654  silver_total=247,654  distinct_ids=247,654
+B2_2023        run 1    source= 18,261  merge        inserted= 18,261  updated=   0  bronze_total=265,915  silver_total=265,915  distinct_ids=265,915
+B3_2024        run 1    source= 19,228  merge        inserted= 19,228  updated=   0  bronze_total=285,143  silver_total=285,143  distinct_ids=285,143
+B4_2025_2026   run 1    source= 34,567  merge        inserted= 34,567  updated=   0  bronze_total=319,710  silver_total=319,710  distinct_ids=319,710
+
+==============================================================================
+== PART 5.2  Re-run batch B3_2024 (must not create duplicates)
+==============================================================================
+B3_2024        RERUN    source= 19,228  merge        inserted=      0  updated=   0  bronze_total=319,710  silver_total=319,710  distinct_ids=319,710
+silver rows before rerun=319,710  after rerun=319,710  duplicate inspection_ids=0  -> idempotent: True
+
+--- Batch log (inc_batch_log Delta table) ---
++------------+-----+----------+----------+-----------+------------+--------+-------+------------+------------+-------------------+
+|batch_id    |run  |start_date|end_date  |source_rows|mode        |inserted|updated|bronze_total|silver_total|silver_distinct_ids|
++------------+-----+----------+----------+-----------+------------+--------+-------+------------+------------+-------------------+
+|B1_2010_2022|run 1|2010-01-01|2022-12-31|247654     |initial load|247654  |0      |247654      |247654      |247654             |
+|B2_2023     |run 1|2023-01-01|2023-12-31|18261      |merge       |18261   |0      |265915      |265915      |265915             |
+|B3_2024     |run 1|2024-01-01|2024-12-31|19228      |merge       |19228   |0      |285143      |285143      |285143             |
+|B4_2025_2026|run 1|2025-01-01|2026-12-31|34567      |merge       |34567   |0      |319710      |319710      |319710             |
+|B3_2024     |RERUN|2024-01-01|2024-12-31|19228      |merge       |0       |0      |319710      |319710      |319710             |
++------------+-----+----------+----------+-----------+------------+--------+-------+------------+------------+-------------------+
+
+check: incremental silver (319,710) vs full-load silver from part 3 (319,710)
+
+==============================================================================
+== PART 5.3a  O1 Partition pruning (inspection_year)
+==============================================================================
+unpartitioned parquet (4 files)          best of 3: 0.176s
+partitioned by year   (1 of 17 files read) best of 3: 0.144s   speed-up 1.2x
+plan BEFORE (unpartitioned) key lines:
+    +- Exchange (5)
+    Location: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/unpartitioned]
+    PushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2025)]
+    ReadSchema: struct<facility_type:string,results:string,inspection_year:int>
+    (5) Exchange
+plan AFTER  (partition pruning) key lines:
+    +- Exchange (4)
+    Location: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/snappy]
+    PartitionFilters: [isnotnull(inspection_year#25779), (inspection_year#25779 = 2025)]
+    ReadSchema: struct<facility_type:string,results:string>
+    (4) Exchange
+
+==============================================================================
+== PART 5.3b  O2 Caching a reused DataFrame
+==============================================================================
+4-query session WITHOUT cache  best of 3: 2.508s
+cache fill (one-off)                    : 0.931s
+4-query session WITH cache     best of 3: 0.526s   speed-up 4.8x
+plan BEFORE (no cache) key lines:
+    +- Exchange (5)
+    Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_inspections]
+    PushedFilters: [In(outcome_group, [Fail,Pass])]
+    ReadSchema: struct<risk:string,outcome_group:string,violation_count:int>
+    (5) Exchange
+plan AFTER  (cached) key lines:
+    +- Exchange (8)
+    +- InMemoryTableScan (1)
+    +- InMemoryRelation (2)
+    (1) InMemoryTableScan
+    (2) InMemoryRelation
+    Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_inspections]
+    PushedFilters: [In(outcome_group, [Fail,Pass])]
+    ReadSchema: struct<facility_type:string,risk:string,zip:string,results:string,outcome_group:string,violation_count:int>
+    (8) Exchange
+
+==============================================================================
+== PART 5.3c  O3 Broadcast join (violations x small code dimension)
+==============================================================================
+fact rows: 968,398   dimension rows: 64
+sort-merge join (broadcast disabled) best of 3: 1.032s
+broadcast hash join (hint)          best of 3: 0.786s   speed-up 1.3x
+plan BEFORE key lines:
+    +- Exchange (15)
+    +- * SortMergeJoin Inner (12)
+    :  +- Exchange (5)
+    +- Exchange (10)
+    Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+    PushedFilters: [IsNotNull(violation_no)]
+    ReadSchema: struct<outcome_group:string,violation_no:int>
+    (5) Exchange
+    (10) Exchange
+    (12) SortMergeJoin [codegen id : 5]
+    Join type: Inner
+    (15) Exchange
+plan AFTER  key lines:
+    +- Exchange (12)
+    +- * BroadcastHashJoin Inner BuildRight (9)
+    +- BroadcastExchange (8)
+    Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+    PushedFilters: [IsNotNull(violation_no)]
+    ReadSchema: struct<outcome_group:string,violation_no:int>
+    (8) BroadcastExchange
+    (9) BroadcastHashJoin [codegen id : 2]
+    Join type: Inner
+    (12) Exchange
++-----------+-------------+------+
+|category   |outcome_group|count |
++-----------+-------------+------+
+|codes 01-14|Fail         |51192 |
+|codes 01-14|Other        |603   |
+|codes 01-14|Pass         |59758 |
+|codes 15-29|Fail         |50972 |
+|codes 15-29|Other        |483   |
+|codes 15-29|Pass         |26120 |
+|codes 30+  |Fail         |242909|
+|codes 30+  |Other        |3803  |
+|codes 30+  |Pass         |532089|
++-----------+-------------+------+
+
+
+==============================================================================
+== PART 5.3d  O4 File compaction with Delta OPTIMIZE (incremental table)
+==============================================================================
+Deleted 66 files and directories in a total of 18 directories.
+files before OPTIMIZE: 70   removed=65 added=13   files after OPTIMIZE+VACUUM: 17
+query on 2023+ before: 0.439s   after: 0.374s   speed-up 1.2x
+
+==============================================================================
+== PART 5.4  Full explain('formatted') plans (O1 and O3)
+==============================================================================
+
+--- O1 BEFORE - unpartitioned scan ---
+== Physical Plan ==
+AdaptiveSparkPlan (7)
++- HashAggregate (6)
+   +- Exchange (5)
+      +- HashAggregate (4)
+         +- Project (3)
+            +- Filter (2)
+               +- Scan parquet  (1)
+
+
+(1) Scan parquet
+Output [3]: [facility_type#25730, results#25738, inspection_year#25743]
+Batched: true
+Location: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/unpartitioned]
+PushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2025)]
+ReadSchema: struct<facility_type:string,results:string,inspection_year:int>
+
+(2) Filter
+Input [3]: [facility_type#25730, results#25738, inspection_year#25743]
+Condition : (isnotnull(inspection_year#25743) AND (inspection_year#25743 = 2025))
+
+(3) Project
+Output [2]: [facility_type#25730, results#25738]
+Input [3]: [facility_type#25730, results#25738, inspection_year#25743]
+
+(4) HashAggregate
+Input [2]: [facility_type#25730, results#25738]
+Keys [1]: [facility_type#25730]
+Functions [2]: [partial_count(1), partial_sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [2]: [count#26011L, sum#26012L]
+Results [3]: [facility_type#25730, count#26013L, sum#26014L]
+
+(5) Exchange
+Input [3]: [facility_type#25730, count#26013L, sum#26014L]
+Arguments: hashpartitioning(facility_type#25730, 16), ENSURE_REQUIREMENTS, [plan_id=6272]
+
+(6) HashAggregate
+Input [3]: [facility_type#25730, count#26013L, sum#26014L]
+Keys [1]: [facility_type#25730]
+Functions [2]: [count(1), sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [2]: [count(1)#26004L, sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)#26006L]
+Results [3]: [facility_type#25730, count(1)#26004L AS n#26005L, sum(CASE WHEN (results#25738 = Fail) THEN 1 ELSE 0 END)#26006L AS fails#26007L]
+
+(7) AdaptiveSparkPlan
+Output [3]: [facility_type#25730, n#26005L, fails#26007L]
+Arguments: isFinalPlan=false
+
+
+
+--- O1 AFTER - partition pruning ---
+== Physical Plan ==
+AdaptiveSparkPlan (6)
++- HashAggregate (5)
+   +- Exchange (4)
+      +- HashAggregate (3)
+         +- Project (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet
+Output [3]: [facility_type#25766, results#25774, inspection_year#25779]
+Batched: true
+Location: InMemoryFileIndex [file:/opt/lakehouse/data/parquet/snappy]
+PartitionFilters: [isnotnull(inspection_year#25779), (inspection_year#25779 = 2025)]
+ReadSchema: struct<facility_type:string,results:string>
+
+(2) Project
+Output [2]: [facility_type#25766, results#25774]
+Input [3]: [facility_type#25766, results#25774, inspection_year#25779]
+
+(3) HashAggregate
+Input [2]: [facility_type#25766, results#25774]
+Keys [1]: [facility_type#25766]
+Functions [2]: [partial_count(1), partial_sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [2]: [count#26040L, sum#26041L]
+Results [3]: [facility_type#25766, count#26042L, sum#26043L]
+
+(4) Exchange
+Input [3]: [facility_type#25766, count#26042L, sum#26043L]
+Arguments: hashpartitioning(facility_type#25766, 16), ENSURE_REQUIREMENTS, [plan_id=6287]
+
+(5) HashAggregate
+Input [3]: [facility_type#25766, count#26042L, sum#26043L]
+Keys [1]: [facility_type#25766]
+Functions [2]: [count(1), sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)]
+Aggregate Attributes [2]: [count(1)#26033L, sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)#26035L]
+Results [3]: [facility_type#25766, count(1)#26033L AS n#26034L, sum(CASE WHEN (results#25774 = Fail) THEN 1 ELSE 0 END)#26035L AS fails#26036L]
+
+(6) AdaptiveSparkPlan
+Output [3]: [facility_type#25766, n#26034L, fails#26036L]
+Arguments: isFinalPlan=false
+
+
+
+--- O3 BEFORE - SortMergeJoin ---
+== Physical Plan ==
+* HashAggregate (16)
++- Exchange (15)
+   +- * HashAggregate (14)
+      +- * Project (13)
+         +- * SortMergeJoin Inner (12)
+            :- * Sort (6)
+            :  +- Exchange (5)
+            :     +- * Project (4)
+            :        +- * Filter (3)
+            :           +- * ColumnarToRow (2)
+            :              +- Scan parquet  (1)
+            +- * Sort (11)
+               +- Exchange (10)
+                  +- * Project (9)
+                     +- * Filter (8)
+                        +- * Scan ExistingRDD (7)
+
+
+(1) Scan parquet
+Output [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Batched: true
+Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_no)]
+ReadSchema: struct<outcome_group:string,violation_no:int>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(3) Filter [codegen id : 1]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Condition : isnotnull(violation_no#29952)
+
+(4) Project [codegen id : 1]
+Output [2]: [outcome_group#29948, violation_no#29952]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(5) Exchange
+Input [2]: [outcome_group#29948, violation_no#29952]
+Arguments: hashpartitioning(violation_no#29952, 16), ENSURE_REQUIREMENTS, [plan_id=8659]
+
+(6) Sort [codegen id : 2]
+Input [2]: [outcome_group#29948, violation_no#29952]
+Arguments: [violation_no#29952 ASC NULLS FIRST], false, 0
+
+(7) Scan ExistingRDD [codegen id : 3]
+Output [3]: [violation_no#30359, code_desc#30360, category#30361]
+Arguments: [violation_no#30359, code_desc#30360, category#30361], MapPartitionsRDD[1073] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)
+
+(8) Filter [codegen id : 3]
+Input [3]: [violation_no#30359, code_desc#30360, category#30361]
+Condition : isnotnull(violation_no#30359)
+
+(9) Project [codegen id : 3]
+Output [2]: [violation_no#30359, category#30361]
+Input [3]: [violation_no#30359, code_desc#30360, category#30361]
+
+(10) Exchange
+Input [2]: [violation_no#30359, category#30361]
+Arguments: hashpartitioning(violation_no#30359, 16), ENSURE_REQUIREMENTS, [plan_id=8665]
+
+(11) Sort [codegen id : 4]
+Input [2]: [violation_no#30359, category#30361]
+Arguments: [violation_no#30359 ASC NULLS FIRST], false, 0
+
+(12) SortMergeJoin [codegen id : 5]
+Left keys [1]: [violation_no#29952]
+Right keys [1]: [violation_no#30359]
+Join type: Inner
+Join condition: None
+
+(13) Project [codegen id : 5]
+Output [2]: [outcome_group#29948, category#30361]
+Input [4]: [outcome_group#29948, violation_no#29952, violation_no#30359, category#30361]
+
+(14) HashAggregate [codegen id : 5]
+Input [2]: [outcome_group#29948, category#30361]
+Keys [2]: [category#30361, outcome_group#29948]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#30904L]
+Results [3]: [category#30361, outcome_group#29948, count#30905L]
+
+(15) Exchange
+Input [3]: [category#30361, outcome_group#29948, count#30905L]
+Arguments: hashpartitioning(category#30361, outcome_group#29948, 16), ENSURE_REQUIREMENTS, [plan_id=8674]
+
+(16) HashAggregate [codegen id : 6]
+Input [3]: [category#30361, outcome_group#29948, count#30905L]
+Keys [2]: [category#30361, outcome_group#29948]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#30822L]
+Results [3]: [category#30361, outcome_group#29948, count(1)#30822L AS count#30823L]
+
+
+
+--- O3 AFTER - BroadcastHashJoin ---
+== Physical Plan ==
+* HashAggregate (13)
++- Exchange (12)
+   +- * HashAggregate (11)
+      +- * Project (10)
+         +- * BroadcastHashJoin Inner BuildRight (9)
+            :- * Project (4)
+            :  +- * Filter (3)
+            :     +- * ColumnarToRow (2)
+            :        +- Scan parquet  (1)
+            +- BroadcastExchange (8)
+               +- * Project (7)
+                  +- * Filter (6)
+                     +- * Scan ExistingRDD (5)
+
+
+(1) Scan parquet
+Output [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Batched: true
+Location: PreparedDeltaFileIndex [file:/opt/lakehouse/data/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_no)]
+ReadSchema: struct<outcome_group:string,violation_no:int>
+
+(2) ColumnarToRow [codegen id : 2]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(3) Filter [codegen id : 2]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+Condition : isnotnull(violation_no#29952)
+
+(4) Project [codegen id : 2]
+Output [2]: [outcome_group#29948, violation_no#29952]
+Input [3]: [outcome_group#29948, violation_no#29952, inspection_year#29946]
+
+(5) Scan ExistingRDD [codegen id : 1]
+Output [3]: [violation_no#30359, code_desc#30360, category#30361]
+Arguments: [violation_no#30359, code_desc#30360, category#30361], MapPartitionsRDD[1073] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)
+
+(6) Filter [codegen id : 1]
+Input [3]: [violation_no#30359, code_desc#30360, category#30361]
+Condition : isnotnull(violation_no#30359)
+
+(7) Project [codegen id : 1]
+Output [2]: [violation_no#30359, category#30361]
+Input [3]: [violation_no#30359, code_desc#30360, category#30361]
+
+(8) BroadcastExchange
+Input [2]: [violation_no#30359, category#30361]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=9081]
+
+(9) BroadcastHashJoin [codegen id : 2]
+Left keys [1]: [violation_no#29952]
+Right keys [1]: [violation_no#30359]
+Join type: Inner
+Join condition: None
+
+(10) Project [codegen id : 2]
+Output [2]: [outcome_group#29948, category#30361]
+Input [4]: [outcome_group#29948, violation_no#29952, violation_no#30359, category#30361]
+
+(11) HashAggregate [codegen id : 2]
+Input [2]: [outcome_group#29948, category#30361]
+Keys [2]: [category#30361, outcome_group#29948]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#31344L]
+Results [3]: [category#30361, outcome_group#29948, count#31345L]
+
+(12) Exchange
+Input [3]: [category#30361, outcome_group#29948, count#31345L]
+Arguments: hashpartitioning(category#30361, outcome_group#29948, 16), ENSURE_REQUIREMENTS, [plan_id=9087]
+
+(13) HashAggregate [codegen id : 3]
+Input [3]: [category#30361, outcome_group#29948, count#31345L]
+Keys [2]: [category#30361, outcome_group#29948]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#31262L]
+Results [3]: [category#30361, outcome_group#29948, count(1)#31262L AS count#31263L]
+
+
+
+==============================================================================
+== PART 5  SUMMARY
+==============================================================================
++----------------------------+--------+-------+---------+
+|technique                   |before_s|after_s|speedup_x|
++----------------------------+--------+-------+---------+
+|O1 partition pruning        |0.176   |0.144  |1.2      |
+|O2 caching (4-query session)|2.508   |0.526  |4.8      |
+|O3 broadcast join           |1.032   |0.786  |1.3      |
+|O4 OPTIMIZE compaction      |0.439   |0.374  |1.2      |
++----------------------------+--------+-------+---------+
+
+incremental rerun idempotent: True
+[metrics saved -> /opt/lakehouse/out/part5_metrics.json]
+
+PART 5 DONE
+### Part 5 finished in 206s (exit 0). Log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part5.log
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:24:25
+**********************
+Windows PowerShell transcript end
+End time: 20261212012425
+**********************

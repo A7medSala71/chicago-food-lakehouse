@@ -1,0 +1,34 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212004659
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name 01_setup_copy_dataset -Command .\run_part.ps1 setup
+Process ID: 3824
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ 01_setup_copy_dataset   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 00:46:59
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\run_part.ps1 setup
+====================================================================================================================================================
+
+Successfully copied 350MB (transferred 350MB) to spark-master:/opt/lakehouse/data/raw/Food_Inspections.csv
+total 342216
+drwxr-xr-x 2 root root      4096 Dec 11 22:47 .
+drwxr-xr-x 3 root root      4096 Dec 11 22:39 ..
+-rwxr-xr-x 1 root root 350418525 Dec 11 22:46 Food_Inspections.csv
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 00:47:29
+**********************
+Windows PowerShell transcript end
+End time: 20261212004729
+**********************

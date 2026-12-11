@@ -1,0 +1,37 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012506
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part5_3d_optimize -Command .\tools\show_section.ps1 -Log logs\part5.log -From 'PART 5.3d' -Lines 8
+Process ID: 13708
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part5_3d_optimize   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:25:06
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part5.log -From 'PART 5.3d' -Lines 8
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part5.log  (37,256 bytes, written 12/12/2026 1:24:25 AM)
+== PART 5.3d  O4 File compaction with Delta OPTIMIZE (incremental table)
+==============================================================================
+Deleted 66 files and directories in a total of 18 directories.
+files before OPTIMIZE: 70   removed=65 added=13   files after OPTIMIZE+VACUUM: 17
+query on 2023+ before: 0.439s   after: 0.374s   speed-up 1.2x
+
+==============================================================================
+== PART 5.4  Full explain('formatted') plans (O1 and O3)
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:25:06
+**********************
+Windows PowerShell transcript end
+End time: 20261212012506
+**********************

@@ -1,0 +1,63 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261212012031
+Username: DESKTOP-7M98NIJ\pc
+RunAs User: DESKTOP-7M98NIJ\pc
+Configuration Name: 
+Machine: DESKTOP-7M98NIJ (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\tools\proof_window.ps1 -Name part4_3a_top_violations -Command .\tools\show_section.ps1 -Log logs\part4.log -From 'PART 4.3' -Lines 34
+Process ID: 276
+PSVersion: 5.1.19041.4170
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.4170
+BuildVersion: 10.0.19041.4170
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+====================================================================================================================================================
+ part4_3a_top_violations   |   PC: DESKTOP-7M98NIJ   User: pc   2026-12-12 01:20:31
+ PS D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse> .\tools\show_section.ps1 -Log logs\part4.log -From 'PART 4.3' -Lines 34
+====================================================================================================================================================
+log: D:\FALL 2027\BIGDATA\lab spark\chicago-food-lakehouse\logs\part4.log  (24,472 bytes, written 12/12/2026 1:19:58 AM)
+== PART 4.3  Common violations and failure patterns (codes since Jul 2018)
+==============================================================================
+
+--- Top 10 most cited violations ---
++------------+------------------------------------------------------------+-----------------+------------+-------------+
+|violation_no|description                                                 |inspections_cited|pct_of_fails|pct_of_passes|
++------------+------------------------------------------------------------+-----------------+------------+-------------+
+|55          |PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN           |54093            |53.66       |41.06        |
+|47          |FOOD & NON-FOOD CONTACT SURFACES CLEANABLE, PROPERLY DESIGNE|28901            |29.57       |21.67        |
+|49          |NON-FOOD/FOOD CONTACT SURFACES CLEAN                        |27087            |30.61       |19.46        |
+|51          |PLUMBING INSTALLED; PROPER BACKFLOW DEVICES                 |24772            |26.66       |18.19        |
+|10          |ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE |21967            |36.58       |12.32        |
+|56          |ADEQUATE VENTILATION & LIGHTING; DESIGNATED AREAS USED      |19718            |21.10       |14.51        |
+|38          |INSECTS, RODENTS, & ANIMALS NOT PRESENT                     |19378            |45.78       |6.89         |
+|58          |ALLERGEN TRAINING AS REQUIRED                               |19000            |18.52       |14.52        |
+|5           |PROCEDURES FOR RESPONDING TO VOMITING AND DIARRHEAL EVENTS  |18755            |22.75       |13.02        |
+|3           |MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLOYEE; KNOWLEDG|16817            |20.60       |11.61        |
++------------+------------------------------------------------------------+-----------------+------------+-------------+
+only showing top 10 rows
+
+
+--- Violations most over-represented in FAILED inspections (lift, cited >= 500 times) ---
++------------+------------------------------------------------------------+------------+-------------+---------+
+|violation_no|description                                                 |pct_of_fails|pct_of_passes|fail_lift|
++------------+------------------------------------------------------------+------------+-------------+---------+
+|59          |PREVIOUS PRIORITY FOUNDATION VIOLATION CORRECTED            |5.46        |0.19         |28.74    |
+|50          |HOT & COLD WATER AVAILABLE; ADEQUATE PRESSURE               |3.99        |0.31         |12.87    |
+|60          |PREVIOUS CORE VIOLATION CORRECTED                           |16.00       |1.56         |10.26    |
+|48          |WAREWASHING FACILITIES: INSTALLED, MAINTAINED & USED; TEST S|18.50       |2.74         |6.75     |
+|38          |INSECTS, RODENTS, & ANIMALS NOT PRESENT                     |45.78       |6.89         |6.64     |
+|54          |GARBAGE & REFUSE PROPERLY DISPOSED; FACILITIES MAINTAINED   |12.10       |2.31         |5.24     |
+|15          |FOOD SEPARATED AND PROTECTED                                |1.20        |0.27         |4.44     |
+|52          |SEWAGE & WASTE WATER PROPERLY DISPOSED                      |4.30        |1.02         |4.22     |
+|33          |PROPER COOLING METHODS USED; ADEQUATE EQUIPMENT FOR TEMPERAT|8.86        |2.23         |3.97     |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ finished 2026-12-12 01:20:31
+**********************
+Windows PowerShell transcript end
+End time: 20261212012031
+**********************
